@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Building2,
+  ChevronDown,
   PenTool,
   RefreshCw,
   Shield,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import type { AdminOrganization, FeatureCatalogItem } from "./types";
 import { fetchJson, inputStyle } from "./shared";
+import { OrganizationUsers } from "./OrganizationUsers";
 import { normalizeFeatureCode, normalizeFeatureCodes } from "../../app/featureCodes";
 import cameraIcon from "@/assets/camera-icon.png";
 import cameraIntelIcon from "@/assets/cameras-inteligentes-icon.png";
@@ -330,6 +332,7 @@ export function AdminOrganizationsPanel({
   const [id, setId] = useState<string | null>(null);
   const [form, setForm] = useState<OrganizationForm>(getInitialForm);
   const [originalForm, setOriginalForm] = useState<OrganizationForm | null>(null);
+  const [expandedOrganizationId, setExpandedOrganizationId] = useState<string | null>(null);
   const [manageFilter, setManageFilter] = useState("");
   const [page, setPage] = useState(1);
   const [mobileCount, setMobileCount] = useState(ADMIN_PAGE_SIZE);
@@ -1074,6 +1077,7 @@ export function AdminOrganizationsPanel({
             />
             <button
               onClick={() => {
+                setExpandedOrganizationId(null);
                 void load();
                 void loadFeatureCatalog();
               }}
@@ -1120,17 +1124,56 @@ export function AdminOrganizationsPanel({
                   borderRadius: 14,
                   padding: 10,
                   background: "rgba(255,255,255,0.75)",
-                  display: "flex",
+                  display: "grid",
                   gap: 10,
-                  alignItems: "flex-start",
                 }}
               >
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexWrap: "wrap" }}>
+                <div style={{ display: "flex", gap: 10, alignItems: "flex-start", flexWrap: isMobile ? "wrap" : "nowrap" }}>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedOrganizationId((current) => current === org.id ? null : org.id)}
+                    aria-expanded={expandedOrganizationId === org.id}
+                    aria-controls={`organization-users-${org.id}`}
+                    aria-label={`Usuários de ${org.name}`}
+                    style={{ flex: 1, minWidth: isMobile ? "100%" : 0, border: 0, padding: 0, background: "transparent", color: "inherit", font: "inherit", textAlign: "left", cursor: "pointer" }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexWrap: "wrap" }}>
+                      <div
+                        style={{
+                          fontWeight: 900,
+                          fontSize: 13,
+                          whiteSpace: "normal",
+                          overflow: "visible",
+                          textOverflow: "clip",
+                          overflowWrap: "anywhere",
+                          wordBreak: "break-word",
+                        }}
+                      >
+                        <ChevronDown size={16} aria-hidden="true" style={{ verticalAlign: "middle", marginRight: 6, transform: expandedOrganizationId === org.id ? "rotate(180deg)" : undefined }} />
+                        {org.name || "Organização"}
+                      </div>
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          borderRadius: 999,
+                          padding: "2px 8px",
+                          fontSize: 10,
+                          fontWeight: 800,
+                          border: "1px solid rgba(15,23,42,0.14)",
+                          background: "rgba(241,245,249,0.95)",
+                          color: "#334155",
+                        }}
+                      >
+                        {org.acronym || "-"}
+                      </span>
+                    </div>
+
                     <div
                       style={{
-                        fontWeight: 900,
-                        fontSize: 13,
+                        fontSize: 12,
+                        opacity: 0.75,
+                        marginTop: 2,
                         whiteSpace: "normal",
                         overflow: "visible",
                         textOverflow: "clip",
@@ -1138,115 +1181,90 @@ export function AdminOrganizationsPanel({
                         wordBreak: "break-word",
                       }}
                     >
-                      {org.name || "Organização"}
+                      Tipo: {org.organization_type || "-"} • Jurisdição: {org.jurisdiction_level || "-"}
                     </div>
-                    <span
+
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                      {org.feature_codes.length ? (
+                        org.feature_codes.map((code) => (
+                          <span
+                            key={code}
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              borderRadius: 999,
+                              padding: "2px 8px",
+                              fontSize: 10,
+                              fontWeight: 800,
+                              border: "1px solid rgba(37,99,235,0.16)",
+                              background: "rgba(219,234,254,0.92)",
+                              color: "#1d4ed8",
+                            }}
+                          >
+                            {getFeatureDisplayName(code)}
+                          </span>
+                        ))
+                      ) : (
+                        <span style={{ fontSize: 11, opacity: 0.68 }}>Sem features configuradas</span>
+                      )}
+                    </div>
+
+                    <div
                       style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        borderRadius: 999,
-                        padding: "2px 8px",
-                        fontSize: 10,
-                        fontWeight: 800,
-                        border: "1px solid rgba(15,23,42,0.14)",
-                        background: "rgba(241,245,249,0.95)",
-                        color: "#334155",
+                        fontSize: 12,
+                        opacity: 0.68,
+                        marginTop: 6,
+                        whiteSpace: "normal",
+                        overflow: "visible",
+                        textOverflow: "clip",
+                        overflowWrap: "anywhere",
+                        wordBreak: "break-word",
                       }}
                     >
-                      {org.acronym || "-"}
-                    </span>
-                  </div>
+                      {org.created_at ? `Criada em ${formatDateTime(org.created_at)}` : ""}
+                      {org.updated_at ? ` • Atualizada em ${formatDateTime(org.updated_at)}` : ""}
+                    </div>
+                  </button>
 
-                  <div
+                  <button
+                    onClick={() => pick(org)}
+                    className="adminRowBtn"
                     style={{
-                      fontSize: 12,
-                      opacity: 0.75,
-                      marginTop: 2,
-                      whiteSpace: "normal",
-                      overflow: "visible",
-                      textOverflow: "clip",
-                      overflowWrap: "anywhere",
-                      wordBreak: "break-word",
+                      padding: "8px 10px",
+                      borderRadius: 12,
+                      border: "1px solid rgba(10,40,75,0.82)",
+                      background: "rgba(255,255,255,0.96)",
+                      cursor: "pointer",
+                      fontWeight: 900,
+                      color: "#0a284b",
+                      flex: "0 0 auto",
                     }}
                   >
-                    Tipo: {org.organization_type || "-"} • Jurisdição: {org.jurisdiction_level || "-"}
-                  </div>
+                    Editar
+                  </button>
 
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                    {org.feature_codes.length ? (
-                      org.feature_codes.map((code) => (
-                        <span
-                          key={code}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            borderRadius: 999,
-                            padding: "2px 8px",
-                            fontSize: 10,
-                            fontWeight: 800,
-                            border: "1px solid rgba(37,99,235,0.16)",
-                            background: "rgba(219,234,254,0.92)",
-                            color: "#1d4ed8",
-                          }}
-                        >
-                          {getFeatureDisplayName(code)}
-                        </span>
-                      ))
-                    ) : (
-                      <span style={{ fontSize: 11, opacity: 0.68 }}>Sem features configuradas</span>
-                    )}
-                  </div>
-
-                  <div
+                  <button
+                    onClick={() => void removeOrganization(org)}
+                    className="adminRowBtn"
                     style={{
-                      fontSize: 12,
-                      opacity: 0.68,
-                      marginTop: 6,
-                      whiteSpace: "normal",
-                      overflow: "visible",
-                      textOverflow: "clip",
-                      overflowWrap: "anywhere",
-                      wordBreak: "break-word",
+                      padding: "8px 10px",
+                      borderRadius: 12,
+                      border: "1px solid rgba(0,0,0,0.12)",
+                      background: "rgba(239,68,68,0.12)",
+                      color: "#b91c1c",
+                      cursor: "pointer",
+                      fontWeight: 900,
+                      flex: "0 0 auto",
                     }}
                   >
-                    {org.created_at ? `Criada em ${formatDateTime(org.created_at)}` : ""}
-                    {org.updated_at ? ` • Atualizada em ${formatDateTime(org.updated_at)}` : ""}
-                  </div>
+                    Excluir
+                  </button>
                 </div>
-
-                <button
-                  onClick={() => pick(org)}
-                  className="adminRowBtn"
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: 12,
-                    border: "1px solid rgba(10,40,75,0.82)",
-                    background: "rgba(255,255,255,0.96)",
-                    cursor: "pointer",
-                    fontWeight: 900,
-                    color: "#0a284b",
-                    flex: "0 0 auto",
-                  }}
-                >
-                  Editar
-                </button>
-
-                <button
-                  onClick={() => void removeOrganization(org)}
-                  className="adminRowBtn"
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: 12,
-                    border: "1px solid rgba(0,0,0,0.12)",
-                    background: "rgba(239,68,68,0.12)",
-                    color: "#b91c1c",
-                    cursor: "pointer",
-                    fontWeight: 900,
-                    flex: "0 0 auto",
-                  }}
-                >
-                  Excluir
-                </button>
+                {expandedOrganizationId === org.id && (
+                  <div id={`organization-users-${org.id}`} role="region" aria-label={`Usuários de ${org.name}`}>
+                    <OrganizationUsers apiBase={apiBase} token={token} organizationId={org.id} />
+                  </div>
+                )}
               </div>
             ))}
 
