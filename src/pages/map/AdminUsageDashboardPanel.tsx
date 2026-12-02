@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Building2, Download, FileDown, Radio, RefreshCw, Search, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { AdminButton } from "./AdminButton";
+import { UsageDateRangeField } from "./UsageDateRangeField";
 import { fetchJson, adminInputStyle } from "./shared";
 import { fetchWithFriendlyNetworkError, SERVER_UNAVAILABLE_MESSAGE } from "../../app/errorMessages";
 import "./usage-dashboard.css";
@@ -243,7 +244,7 @@ export function AdminUsageDashboardPanel({
 }) {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [from, setFrom] = useState(() => startOfDayIso(30));
+  const [from, setFrom] = useState(() => startOfDayIso(7));
   const [to, setTo] = useState(() => startOfDayIso(0));
   const [summary, setSummary] = useState<UsageSummary | null>(null);
   const [topUsers, setTopUsers] = useState<RankedItem[]>([]);
@@ -457,13 +458,10 @@ export function AdminUsageDashboardPanel({
         </div>
         <div className="usageFilters" aria-label="Período das métricas">
           <div className="usageFilterHeading">Período de análise</div>
-          <div className="usageDateFields">
-            <label>De<input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></label>
-            <label>Até<input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
-          </div>
+          <UsageDateRangeField from={from} to={to} onChange={(start, end) => { setFrom(start); setTo(end); }} />
           <div className="usageFilterActions">
-            <AdminButton onClick={() => { setFrom(startOfDayIso(7)); setTo(startOfDayIso(0)); }} size="small">7 dias</AdminButton>
-            <AdminButton onClick={() => { setFrom(startOfDayIso(30)); setTo(startOfDayIso(0)); }} size="small">30 dias</AdminButton>
+            <AdminButton onClick={() => { setFrom(startOfDayIso(7)); setTo(startOfDayIso(0)); }} aria-pressed={from === startOfDayIso(7) && to === startOfDayIso(0)} size="small">7 dias</AdminButton>
+            <AdminButton onClick={() => { setFrom(startOfDayIso(30)); setTo(startOfDayIso(0)); }} aria-pressed={from === startOfDayIso(30) && to === startOfDayIso(0)} size="small">30 dias</AdminButton>
             <AdminButton onClick={load} disabled={loading} className="adminMetricsRefresh" variant="primary" size="small" icon={RefreshCw} loading={loading}>{loading ? "Atualizando..." : "Atualizar"}</AdminButton>
           </div>
         </div>

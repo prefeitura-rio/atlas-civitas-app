@@ -1,0 +1,38 @@
+.usageDateField { position: relative; display: grid; gap: 6px; min-width: 0; }
+.usageDateLabel { color: #d2e8f1; font-size: 11px; font-weight: 600; }
+.usageDateTrigger { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #d8e5ed; border-radius: 8px; background: #fff; color: #0a284b; font: 500 12px/1.5 var(--font-family-primary, Inter, system-ui, sans-serif); text-align: left; cursor: pointer; transition: border-color 150ms, box-shadow 150ms; }
+.usageDateTrigger > svg { flex-shrink: 0; color: #627f96; }
+.usageDateTrigger > span { flex: 1; min-width: 0; }
+.usageDateRangeSeparator { margin: 0 6px; color: #8a9bab; }
+.usageDateTrigger:hover { border-color: #72b9d1; background: #f7fcfe; }
+.usageDateTrigger[aria-expanded="true"] { border-color: #0a91bd; box-shadow: 0 0 0 3px #0a91bd25; }
+.usageDateField button:focus-visible { outline: 2px solid #0a91bd; outline-offset: 2px; }
+.usageCalendar { position: absolute; top: calc(100% + 8px); z-index: 40; box-sizing: border-box; width: min(286px, calc(100vw - 64px)); padding: 12px; border: 1px solid #d9e5ed; border-radius: 12px; background: #fff; color: #20415e; box-shadow: 0 14px 36px #0a284b26; }
+.usageCalendar-left { left: 0; }
+.usageCalendar-right { right: 0; }
+.usageCalendarRangeSummary { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid #dce9f0; border-radius: 8px; background: #f3f9fc; }
+.usageCalendarRangeSummary > div { display: grid; flex: 1; gap: 4px; }
+.usageCalendarRangeSummary small { color: #71869a; font-size: 10px; }
+.usageCalendarRangeSummary strong { color: #20415e; font-size: 12px; font-weight: 600; }
+.usageCalendarRangeSummary > span { color: #8a9bab; }
+.usageHero .usageCalendarInstruction { margin: 10px 0; color: #526f85; font-size: 11px; }
+.usageCalendarHeader { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.usageCalendarHeader > span { text-transform: capitalize; font-size: 13px; font-weight: 650; }
+.usageCalendarHeader > button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid #e1eaf0; border-radius: 7px; background: #f7fafc; color: #526f85; cursor: pointer; }
+.usageCalendarHeader > button:hover:not(:disabled) { background: #eaf5fa; border-color: #b1d7e6; color: #087fa9; }
+.usageCalendarHeader > button:disabled { opacity: .35; cursor: default; }
+.usageCalendarWeek { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.usageCalendarWeek [role="columnheader"] { padding: 4px 0 8px; text-align: center; color: #71869a; font-size: 10px; font-weight: 600; }
+.usageCalendarDay { display: grid; place-items: center; width: 100%; height: 34px; margin: 1px 0; padding: 0; border: 1px solid transparent; border-radius: 7px; background: #fff; color: #20415e; font: 500 12px/1 var(--font-family-primary, Inter, system-ui, sans-serif); cursor: pointer; }
+.usageCalendarDayOutside { color: #9aabb9; }
+.usageCalendarDay:hover:not(:disabled) { background: #eaf5fa; color: #087fa9; }
+.usageCalendarDay[aria-current="date"] { border-color: #b1d7e6; color: #087fa9; }
+.usageCalendarDaySelected, .usageCalendarDaySelected[aria-current="date"], .usageCalendarDaySelected:hover:not(:disabled) { border-color: #0a284b; background: #0a284b; color: #fff; }
+.usageCalendarDayInRange { border-radius: 3px; background: #eaf5fa; color: #087fa9; }
+.usageCalendarDay:disabled { opacity: .3; cursor: default; }
+.usageCalendarFooter { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e8eef3; }
+.usageCalendarFooter > span { color: #71869a; font-size: 11px; }
+.usageCalendarFooter > button { padding: 5px 9px; border: 0; border-radius: 6px; background: #eaf5fa; color: #087fa9; font: 600 11px/1.4 var(--font-family-primary, Inter, system-ui, sans-serif); cursor: pointer; }
+.usageCalendarFooter > button:disabled { opacity: .4; cursor: default; }
+@media (max-width: 680px) { .usageCalendar { left: 0; right: auto; width: min(286px, calc(100vw - 80px)); } }
+@media (prefers-reduced-motion: reduce) { .usageDateTrigger { transition: none; } }
