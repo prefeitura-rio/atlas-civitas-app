@@ -841,7 +841,7 @@
 .appSidebarCivitas.appSidebarItemActive { color: #007fae; border-color: #bfe8f7; background: #eaf8fd; }
 .appSidebarCivitas.appSidebarItemActive svg { color: #00a9de; }
 .appSidebarLogout:hover { color: #b42318; background: #fff2f0; }
-.mapCommandBar { position: relative; width: min(380px, 32vw); height: 36px; display: flex; align-items: center; flex: 0 1 380px; gap: 8px; padding: 0 5px 0 0; color: #62758a; border: 1px solid #e5ebf0; border-radius: 9px; background: #f5f7f9; }
+.mapCommandBar { position: relative; width: min(380px, 32vw); height: 36px; display: flex; align-items: center; flex: 0 1 380px; gap: 8px; padding: 0 10px; color: #62758a; border: 1px solid #e5ebf0; border-radius: 9px; background: #f5f7f9; }
 .mapCommandBar input { min-width: 0; flex: 1; padding: 0; color: #172534; border: 0; border-radius: 0; outline: 0; background: transparent; box-shadow: none; font-size: 13px; font-weight: 550; }
 .mapCommandBar input:focus { border: 0; box-shadow: none; }
 .mapCommandBar input::placeholder { color: #8391a0; }

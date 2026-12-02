@@ -29,7 +29,6 @@ import {
   PenTool,
   RadioTower,
   Search,
-  ScanLine,
   Satellite,
   Shield,
   ShieldAlert,
@@ -113,6 +112,7 @@ import {
   insertAreaDrawPoint,
   replaceAreaDrawPoint,
   areaDrawHasSelfIntersection,
+  makeAreaDrawPreviewGeoJSON,
 } from "./map/areaDrawing";
 import {
   formatSecurityAreaLabel,
@@ -391,6 +391,7 @@ export default function MapPage() {
   const [securityAreaReportLoading, setSecurityAreaReportLoading] = useState(false);
   const [securityAreaReportMsg, setSecurityAreaReportMsg] = useState<string | null>(null);
   const [areaDrawMode, setAreaDrawMode] = useState(false);
+  const [areaDrawPaused, setAreaDrawPaused] = useState(false);
   const [areaDrawAwaitingStart, setAreaDrawAwaitingStart] = useState(false);
   const [areaDrawMinimized, setAreaDrawMinimized] = useState(false);
   const [areaToolsOpen, setAreaToolsOpen] = useState(false);
@@ -417,8 +418,8 @@ export default function MapPage() {
   }
 
   useEffect(() => {
-    areaDrawModeRef.current = areaDrawMode && !areaDrawAwaitingStart && !areaDrawMinimized;
-  }, [areaDrawMode, areaDrawAwaitingStart, areaDrawMinimized]);
+    areaDrawModeRef.current = areaDrawMode && !areaDrawAwaitingStart && !areaDrawMinimized && !areaDrawPaused;
+  }, [areaDrawMode, areaDrawAwaitingStart, areaDrawMinimized, areaDrawPaused]);
 
   useEffect(() => {
     areaDrawPointsRef.current = areaDrawPoints;
@@ -562,8 +563,8 @@ export default function MapPage() {
   const dockTimerRef = useRef<number | null>(null);
 
   const {
-    searchQuery, setSearchQuery, searchMode, setSearchMode, searchErr, setSearchErr, searchPin, searchEquipmentPoint, setSearchEquipmentPoint, searchEquipmentViewport, setSearchEquipmentViewport, searchedEquipment, setSearchedEquipment, searchEquipmentTitle, setSearchEquipmentTitle, nearbyVisibleCount, setNearbyVisibleCount, addressSearchFlyPendingRef, searchTimerRef, automaticSearchTimerRef, searchGenerationRef, handleSearch, scheduleAutomaticSearch, submitMobileSearch,
-  } = useMapSearch({ cameras, camerasIntel, camerasLpr, radares, flyToPoint, setPanel, setPanelOpen, setMobileSearchOpen });
+    searchQuery, setSearchQuery, searchErr, setSearchErr, searchPin, searchEquipmentPoint, setSearchEquipmentPoint, searchEquipmentViewport, setSearchEquipmentViewport, searchedEquipment, setSearchedEquipment, searchEquipmentTitle, setSearchEquipmentTitle, nearbyVisibleCount, setNearbyVisibleCount, addressSearchFlyPendingRef, searchTimerRef, automaticSearchTimerRef, searchGenerationRef, handleSearch, scheduleAutomaticSearch, submitMobileSearch,
+  } = useMapSearch({ isMobile, cameras, camerasIntel, camerasLpr, radares, flyToPoint, setPanel, setPanelOpen, setMobileSearchOpen });
 
   const panelRef = useRef<PanelKey>(null);
   const mobileDrawerRef = useRef<HTMLDivElement | null>(null);
@@ -715,7 +716,7 @@ export default function MapPage() {
   const adminTabOptions = useMemo(() => {
     return ADMIN_TAB_OPTIONS.filter((option) =>
       (!isMobile || option.key !== "cinematic") &&
-      (role !== "manager" || option.key === "users" || option.key === "organizations" || option.key === "cinematic")
+      (role !== "manager" || ["users", "organizations", "cinematic", "usage"].includes(option.key))
     );
   }, [role, isMobile]);
   const activeAdminTab = adminTabOptions.some((option) => option.key === adminTab)
@@ -2458,6 +2459,7 @@ export default function MapPage() {
         `)
         .addTo(map);
       bindPopupCloseButton();
+      centerMobilePopup();
     });
 
     map.on("click", LAYERS.radares_points, (e) => {
@@ -2515,6 +2517,7 @@ export default function MapPage() {
         `)
         .addTo(map);
       bindPopupCloseButton();
+      centerMobilePopup();
     });
 
     map.on("click", (e) => {
@@ -3036,6 +3039,7 @@ export default function MapPage() {
   }
 
   function clearAreaDrawing() {
+    setAreaDrawPaused(false);
     areaDrawPointsRef.current = [];
     areaDrawPolygonsRef.current = [];
     setAreaDrawPoints([]);
@@ -3093,6 +3097,7 @@ export default function MapPage() {
     areaDrawPointsRef.current = [];
     setAreaDrawPolygons(nextPolygons);
     setAreaDrawPoints([]);
+    setAreaDrawPaused(false);
     setAreaReportMsg("Polígono concluído. Você pode iniciar outro desenho.");
   }
 
@@ -3847,6 +3852,10 @@ export default function MapPage() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    if (map.getSource(SOURCES.area_draw)) {
+      updateAreaDrawData(map, areaDrawPolygons, areaDrawPoints);
+      return;
+    }
     if (map.isStyleLoaded()) {
       ensureSourcesAndLayers(map);
       updateAreaDrawData(map, areaDrawPolygons, areaDrawPoints);
@@ -3856,9 +3865,9 @@ export default function MapPage() {
       ensureSourcesAndLayers(map);
       updateAreaDrawData(map, areaDrawPolygons, areaDrawPoints);
     };
-    map.once("load", handleLoad);
+    map.once("style.load", handleLoad);
     return () => {
-      map.off("load", handleLoad);
+      map.off("style.load", handleLoad);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [areaDrawPolygons, areaDrawPoints]);
@@ -3866,11 +3875,80 @@ export default function MapPage() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    map.getCanvas().style.cursor = areaDrawMode && !areaDrawAwaitingStart && !areaDrawMinimized ? "crosshair" : "";
+    map.getCanvas().style.cursor = areaDrawMode && !areaDrawAwaitingStart && !areaDrawMinimized && !areaDrawPaused ? "crosshair" : "";
     return () => {
       if (mapRef.current) mapRef.current.getCanvas().style.cursor = "";
     };
-  }, [areaDrawMode, areaDrawAwaitingStart, areaDrawMinimized]);
+  }, [areaDrawMode, areaDrawAwaitingStart, areaDrawMinimized, areaDrawPaused]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !areaDrawMode || areaDrawAwaitingStart || areaDrawMinimized || areaDrawPaused) return;
+
+    const doubleClickZoomWasEnabled = map.doubleClickZoom.isEnabled();
+    map.doubleClickZoom.disable();
+
+    function clearPreview() {
+      if (mapRef.current !== map) return;
+      const source = map!.getSource(SOURCES.area_draw_preview) as mapboxgl.GeoJSONSource | undefined;
+      source?.setData({ type: "FeatureCollection", features: [] });
+    }
+
+    function previewNextPoint(event: mapboxgl.MapMouseEvent) {
+      const source = map!.getSource(SOURCES.area_draw_preview) as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      if (event.originalEvent.buttons || draggingAreaPointIndexRef.current !== null) {
+        clearPreview();
+        return;
+      }
+      source.setData(makeAreaDrawPreviewGeoJSON(areaDrawPointsRef.current, [event.lngLat.lng, event.lngLat.lat]));
+    }
+
+    function pauseDrawing() {
+      areaDrawModeRef.current = false;
+      setAreaDrawPaused(true);
+      clearPreview();
+      setAreaReportMsg("Desenho pausado. Você pode baixar o PDF ou continuar desenhando.");
+    }
+
+    function finishDrawing(event: mapboxgl.MapMouseEvent) {
+      event.preventDefault();
+      if (areaDrawPointsRef.current.length < 3) {
+        setAreaReportMsg("Adicione pelo menos 3 pontos para concluir a área.");
+        return;
+      }
+      if (areaDrawHasSelfIntersection(areaDrawPointsRef.current)) {
+        setAreaReportMsg("A área não pode se cruzar. Ajuste os pontos antes de concluir.");
+        return;
+      }
+      pauseDrawing();
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
+      event.preventDefault();
+      pauseDrawing();
+    }
+
+    map.on("mousemove", previewNextPoint);
+    map.on("mouseout", clearPreview);
+    map.on("movestart", clearPreview);
+    map.on("mousedown", clearPreview);
+    map.on("dblclick", finishDrawing);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      map.off("mousemove", previewNextPoint);
+      map.off("mouseout", clearPreview);
+      map.off("movestart", clearPreview);
+      map.off("mousedown", clearPreview);
+      map.off("dblclick", finishDrawing);
+      document.removeEventListener("keydown", handleKeyDown);
+      if (mapRef.current === map && doubleClickZoomWasEnabled) map.doubleClickZoom.enable();
+      clearPreview();
+    };
+  }, [areaDrawMode, areaDrawAwaitingStart, areaDrawMinimized, areaDrawPaused, areaDrawPoints]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -3964,7 +4042,7 @@ export default function MapPage() {
   const listItems = isMobile ? filtered.slice(0, mobileCount) : pagedItems;
 
   const nearbySearchEquipment = useMemo(() => {
-    if (!searchEquipmentPoint || !searchEquipmentViewport) return [];
+    if (isMobile || !searchEquipmentPoint || !searchEquipmentViewport) return [];
     const { lng, lat } = searchEquipmentPoint;
     const distance = (item: any) => {
       const itemLat = getLat(item);
@@ -3988,10 +4066,10 @@ export default function MapPage() {
         return itemLng != null && itemLat != null && searchEquipmentViewport.contains([itemLng, itemLat]);
       })
       .sort((a, b) => a.meters - b.meters);
-  }, [searchEquipmentPoint, searchEquipmentViewport, cameras, camerasIntel, camerasLpr, radares, showCameras, showCamerasIntel, showCamerasLpr, showRadares]);
+  }, [isMobile, searchEquipmentPoint, searchEquipmentViewport, cameras, camerasIntel, camerasLpr, radares, showCameras, showCamerasIntel, showCamerasLpr, showRadares]);
 
-  const displayedSearchEquipment = searchEquipmentPoint ? nearbySearchEquipment : searchedEquipment;
-  const visibleSearchEquipment = searchEquipmentPoint
+  const displayedSearchEquipment = !isMobile && searchEquipmentPoint ? nearbySearchEquipment : searchedEquipment;
+  const visibleSearchEquipment = !isMobile && searchEquipmentPoint
     ? displayedSearchEquipment
     : displayedSearchEquipment.slice(0, nearbyVisibleCount);
 
@@ -4247,7 +4325,7 @@ export default function MapPage() {
           <div className="areaDrawToolbarHeader">
             <div>
               <strong>Desenhar área</strong>
-              <span>{areaDrawPoints.length} ponto(s) em edição · {areaDrawPolygons.length} polígono(s)</span>
+              <span>{areaDrawPoints.length} ponto(s) {areaDrawPaused ? "· Desenho pausado" : "em edição"} · {areaDrawPolygons.length} polígono(s)</span>
             </div>
             <div className="mapTaskPanelHeaderActions">
               <button type="button" onClick={() => setAreaDrawMinimized(true)} title="Minimizar desenho">Minimizar</button>
@@ -4255,6 +4333,9 @@ export default function MapPage() {
             </div>
           </div>
           <div className="areaDrawToolbarActions">
+            {areaDrawPaused && (
+              <button type="button" onClick={() => { setAreaDrawPaused(false); setAreaReportMsg(null); }}>Continuar desenho</button>
+            )}
             <button type="button" onClick={removeLastAreaPoint} disabled={areaDrawPoints.length === 0 || areaReportLoading}>Desfazer ponto</button>
             <button type="button" onClick={finalizeCurrentAreaPolygon} disabled={areaDrawPoints.length < 3 || areaReportLoading}>Novo polígono</button>
             <button type="button" onClick={clearAreaDrawing} disabled={(areaDrawPoints.length === 0 && areaDrawPolygons.length === 0) || areaReportLoading}>Limpar tudo</button>
@@ -4262,6 +4343,7 @@ export default function MapPage() {
               {areaReportLoading ? "Gerando..." : "Baixar PDF"}
             </button>
           </div>
+          {!areaDrawPaused && <p className="areaDrawToolbarMessage">Duplo clique para concluir · Esc para pausar</p>}
           {areaReportMsg && <p className="areaDrawToolbarMessage" role="status">{areaReportMsg}</p>}
           {!canRequestAreaReport && <p className="areaDrawToolbarMessage">Ative uma camada autorizada para gerar o PDF.</p>}
         </div>
@@ -5133,35 +5215,19 @@ export default function MapPage() {
       <header className="appTopbar desktopPanels">
         <img className="appTopbarBrand" src={atlasBrand} alt="Prefeitura do Rio e CIVITAS Rio" />
         <div className="mapCommandBar">
-          <div className="mapSearchMode" role="group" aria-label="Tipo de busca">
-            <button type="button" className={searchMode === "address" ? "mapSearchModeActive" : ""} onClick={() => { setSearchMode("address"); scheduleAutomaticSearch(searchQuery, "address"); }} aria-label="Buscar endereço" aria-describedby="address-search-tooltip">
-              <MapPinned size={16} aria-hidden="true" />
-              <span className="mapSearchTooltip" id="address-search-tooltip" role="tooltip">
-                <strong>Buscar endereço</strong>
-                <small>Ruas, bairros ou coordenadas</small>
-              </span>
-            </button>
-            <button type="button" className={searchMode === "equipment" ? "mapSearchModeActive" : ""} onClick={() => { setSearchMode("equipment"); scheduleAutomaticSearch(searchQuery, "equipment"); }} aria-label="Buscar equipamento" aria-describedby="equipment-search-tooltip">
-              <ScanLine size={16} aria-hidden="true" />
-              <span className="mapSearchTooltip" id="equipment-search-tooltip" role="tooltip">
-                <strong>Buscar equipamento</strong>
-                <small>Encontre pelo código numérico</small>
-              </span>
-            </button>
-          </div>
           <Search size={17} strokeWidth={2.2} aria-hidden="true" />
           <input
             value={searchQuery}
             onChange={(e) => {
               setSearchErr(null);
               setSearchQuery(e.target.value);
-              scheduleAutomaticSearch(e.target.value, searchMode);
+              scheduleAutomaticSearch(e.target.value);
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter") void handleSearch();
             }}
-            placeholder="Buscar"
-            aria-label={searchMode === "address" ? "Buscar endereço ou coordenadas" : "Buscar equipamento"}
+            placeholder="Endereço, coordenadas ou código do equipamento"
+            aria-label="Buscar endereço, coordenadas ou equipamento"
           />
           {searchErr && <div className="mapCommandBarError">{searchErr}</div>}
         </div>
@@ -5787,7 +5853,7 @@ export default function MapPage() {
         {panelOpen && panel !== "admin" && panel !== "civitas" && (
           <div
             ref={mobileDrawerRef}
-            className={`mobileDrawer glassStrong scrollbarHidden ${panel === "profile" ? "mobileProfileWorkspace" : ""} ${panel === "map" && !searchEquipmentPoint && !searchedEquipment.length ? "mobileEquipmentWorkspace" : ""}`}
+            className={`mobileDrawer glassStrong scrollbarHidden ${panel === "profile" ? "mobileProfileWorkspace" : ""} ${panel === "map" && !searchedEquipment.length ? "mobileEquipmentWorkspace" : ""}`}
             style={{ padding: 12, color: "#0b0b0f" }}
             onTouchStart={(e) => {
               touchStartYRef.current = e.touches[0]?.clientY ?? null;
@@ -5808,7 +5874,7 @@ export default function MapPage() {
             }}
           >
             {panel === "map" && (
-              (searchEquipmentPoint || searchedEquipment.length > 0) ? (
+              (searchedEquipment.length > 0) ? (
                 <div
                   className="searchEquipmentResults searchEquipmentResultsScrollable"
                   onScroll={(event) => {
@@ -5819,7 +5885,7 @@ export default function MapPage() {
                   }}
                 >
                   <div className="searchEquipmentResultsHeader">
-                    <div className="searchEquipmentResultsTitle">{searchEquipmentTitle || "Equipamentos próximos da busca"}</div>
+                    <div className="searchEquipmentResultsTitle">{searchEquipmentTitle || "Equipamentos encontrados"}</div>
                     <button type="button" className="searchEquipmentResultsClose" onClick={closeSearchEquipmentResults} aria-label="Fechar equipamentos encontrados" title="Fechar">
                       <X size={16} aria-hidden="true" />
                     </button>
@@ -5845,7 +5911,7 @@ export default function MapPage() {
                         <span>{kind} · {getPointCollectionCode(item) || "Sem código"}{typeof meters === "number" ? ` · ${Math.round(meters)} m` : ""}</span>
                       </div>
                     </button>
-                  )) : <div className="searchEquipmentEmpty">{searchEquipmentPoint ? (!searchEquipmentViewport ? "Localizando equipamentos no mapa..." : "Nenhum equipamento visível nesta área do mapa.") : "Nenhum equipamento encontrado."}</div>}
+                  )) : <div className="searchEquipmentEmpty">Nenhum equipamento encontrado.</div>}
                 </div>
               ) : (
               <>
@@ -6324,15 +6390,13 @@ export default function MapPage() {
             onClick={() => setMobileSearchOpen(false)}
           />
 
-          <div className="mobileSearchSheet" role="dialog" aria-modal="true" aria-label="Buscar local">
+          <div className="mobileSearchSheet" role="dialog" aria-modal="true" aria-label="Busca">
             <div className="mobileSearchHandle" aria-hidden="true" />
 
             <div className="mobileSearchHeader">
               <div className="mobileSearchHeading">
-                <div className="mobileSearchEyebrow">BUSCAR LOCAL</div>
                 <div className="mobileSearchTitleRow">
-                  <div className="mobileSearchTitle">Rio em foco</div>
-                  <span className="mobileSearchBadge">RJ</span>
+                  <div className="mobileSearchTitle">Busca</div>
                 </div>
               </div>
               <button
@@ -6347,16 +6411,7 @@ export default function MapPage() {
             </div>
 
             <div className="mobileSearchCopy">
-              {searchMode === "address" ? "Digite rua, bairro, ponto de referência ou coordenada no mapa." : "Digite o código numérico do equipamento."}
-            </div>
-
-            <div className="mobileSearchMode" role="group" aria-label="Tipo de busca">
-              <button type="button" className={searchMode === "address" ? "mobileSearchModeActive" : ""} onPointerDown={(event) => event.preventDefault()} onClick={() => { setSearchMode("address"); scheduleAutomaticSearch(searchQuery, "address"); }} title="Buscar local" aria-label="Buscar local">
-                <MapPinned size={17} aria-hidden="true" />
-              </button>
-              <button type="button" className={searchMode === "equipment" ? "mobileSearchModeActive" : ""} onPointerDown={(event) => event.preventDefault()} onClick={() => { setSearchMode("equipment"); scheduleAutomaticSearch(searchQuery, "equipment"); }} title="Buscar equipamento" aria-label="Buscar equipamento">
-                <ScanLine size={17} aria-hidden="true" />
-              </button>
+              Digite um endereço, bairro, coordenadas ou o código de um equipamento.
             </div>
 
             <div className="mobileSearchFieldShell">
@@ -6372,7 +6427,7 @@ export default function MapPage() {
                 onChange={(e) => {
                   setSearchErr(null);
                   setSearchQuery(e.target.value);
-                  scheduleAutomaticSearch(e.target.value, searchMode);
+                  scheduleAutomaticSearch(e.target.value);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -6382,7 +6437,8 @@ export default function MapPage() {
                     setMobileSearchOpen(false);
                   }
                 }}
-                placeholder="Busca"
+                placeholder="Endereço, coordenadas ou código do equipamento"
+                aria-label="Buscar endereço, coordenadas ou equipamento"
                 className="mobileSearchInput"
               />
               {searchQuery.trim() && (
@@ -6392,7 +6448,7 @@ export default function MapPage() {
                   onClick={() => {
                     setSearchErr(null);
                     setSearchQuery("");
-                    scheduleAutomaticSearch("", searchMode);
+                    scheduleAutomaticSearch("");
                   }}
                   aria-label="Limpar busca"
                   title="Limpar"

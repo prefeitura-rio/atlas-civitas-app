@@ -16,6 +16,7 @@
   transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 .adminButton > svg { flex: 0 0 auto; }
+.adminFormActions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .adminButton.adminButtonPrimary { border-color: #0a284b; background: #0a284b; color: #fff; }
 .adminButton.adminButtonPrimary:hover:not(:disabled) { border-color: #153d68; background: #153d68; }
 .adminButton.adminButtonSecondary { border-color: #cbdbe5; background: #fff; color: #20415e; }

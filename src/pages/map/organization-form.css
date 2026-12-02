@@ -1,0 +1,63 @@
+.organizationForm { --admin-field-padding: 8px 10px; --admin-field-font: 400 12px/1.4 var(--font-family-primary, Inter, system-ui, sans-serif); }
+.organizationFormTitle { margin-bottom: 12px; color: #0a284b; font-size: 13px; font-weight: 750; }
+.organizationFormFields { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(70px, .55fr) minmax(0, 1fr); gap: 10px; }
+.organizationFormField { display: grid; align-content: start; gap: 5px; min-width: 0; }
+.organizationFormField > span { color: #526a80; font-size: 11px; font-weight: 600; }
+.organizationForm .organizationFormField input, .organizationForm .organizationFormField .customSelectBtn { height: 38px; padding: 8px 10px; font-size: 12px; }
+.organizationForm .customSelectBtn > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.organizationPermissionsTitle { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 8px; color: #20415e; font-size: 12px; font-weight: 650; }
+.organizationPermissionsTitle small { color: #71869a; font-size: 11px; font-weight: 400; }
+.organizationPermissions { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 2fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.organizationPermissionSection { min-width: 0; padding: 10px; border: 1px solid #e0e8ef; border-radius: 9px; background: #f7fafc; }
+.organizationPermissionGroupTitle { margin: 0 0 6px; color: #20415e; font-size: 12px; font-weight: 700; line-height: 1.4; }
+.organizationExtractionColumns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.organizationPermissionColumn { min-width: 0; }
+.organizationExtractionColumns > .organizationPermissionColumn + .organizationPermissionColumn { border-left: 1px solid #dfe7ee; padding-left: 10px; }
+.organizationPermissionColumnDanger h4 { color: #a63845; }
+.organizationPermissionHeading { display: grid; gap: 3px; height: 34px; margin-bottom: 8px; align-content: end; }
+.organizationPermissionHeading h4 { margin: 0; color: #20415e; font-size: 11px; font-weight: 700; line-height: 1.4; }
+.organizationPermissionHeading > span { color: #71869a; font-size: 10px; line-height: 1.4; }
+.organizationPermissionOptions { display: grid; grid-auto-rows: minmax(42px, auto); gap: 6px; align-content: start; }
+.organizationPermissionOption { display: flex; align-items: center; gap: 7px; width: 100%; min-width: 0; min-height: 40px; padding: 5px 8px; border: 1px solid #dce5ed; border-radius: 7px; background: #fff; color: #20415e; font: 500 11px/1.35 var(--font-family-primary, Inter, system-ui, sans-serif); text-align: left; cursor: pointer; }
+.organizationPermissionIcon { display: flex; flex: 0 0 16px; align-items: center; justify-content: center; color: #627f96; }
+.organizationPermissionIcon img { width: 14px; height: 14px; object-fit: contain; }
+.organizationPermissionName { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.organizationPermissionName small { display: block; margin-top: 2px; color: #a63845; font-size: 9px; font-weight: 400; }
+.organizationPermissionCheck { display: grid; place-items: center; flex: 0 0 14px; width: 14px; height: 14px; border: 1px solid #cbdbe5; border-radius: 4px; background: #fff; }
+.organizationPermissionOption:hover { border-color: #9fc6d8; background: #f2f9fc; }
+.organizationPermissionOption[aria-pressed="true"] { border-color: #a9d5e6; background: #eaf5fa; color: #087fa9; }
+.organizationPermissionOption[aria-pressed="true"] .organizationPermissionCheck { border-color: #0a91bd; background: #0a91bd; color: #fff; }
+.organizationPermissionColumnDanger .organizationPermissionOption[aria-pressed="true"], .organizationPermissionOptionDanger[aria-pressed="true"] { border-color: #e3b9bf; background: #fcebed; color: #a63845; }
+.organizationPermissionColumnDanger .organizationPermissionOption[aria-pressed="true"] .organizationPermissionCheck, .organizationPermissionOptionDanger[aria-pressed="true"] .organizationPermissionCheck { border-color: #b33143; background: #b33143; }
+.organizationPermissionOption:focus-visible { outline: 2px solid #0a91bd; outline-offset: 2px; }
+.organizationFormActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2eaf1; }
+.organizationCatalogWarning { margin-top: 8px; color: #92400e; font-size: 11px; }
+@media (min-width: 768px) {
+  .adminWorkspaceContentOrganizations:has(.organizationForm) { padding-bottom: 16px; }
+  .organizationPanelCreate { min-width: 0; align-content: start; }
+  .organizationForm { display: flex; flex-direction: column; }
+  .organizationPermissions { flex: none; }
+  .organizationPermissionSection { display: flex; flex-direction: column; }
+}
+@media (max-width: 1100px) {
+  .organizationPermissionSection { padding: 8px; }
+  .organizationPermissionOption { padding: 5px 6px; gap: 5px; }
+}
+@media (min-width: 768px) and (max-height: 760px) {
+  .adminWorkspaceMainOrganizations:has(.organizationForm) > .adminBreadcrumb { padding-top: 16px; }
+  .adminWorkspaceMainOrganizations:has(.organizationForm) > .adminWorkspaceHeader { padding-bottom: 14px; }
+  .organizationPanelCreate { gap: 8px !important; }
+  .organizationFormTitle { margin-bottom: 8px; }
+  .organizationPermissionsTitle { margin-top: 12px; }
+  .organizationPermissionSection { padding: 8px; }
+  .organizationPermissionHeading { margin-bottom: 6px; }
+  .organizationPermissionOption { min-height: 34px; padding-top: 5px; padding-bottom: 5px; }
+  .organizationFormActions { margin-top: 10px; padding-top: 10px; }
+}
+@media (max-width: 767px) {
+  .organizationFormFields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .organizationFormName, .organizationFormType { grid-column: 1 / -1; }
+  .organizationPermissions { grid-template-columns: 1fr; gap: 8px; }
+  .organizationPermissionSection-layers .organizationPermissionOptions, .organizationPermissionSection-tools .organizationPermissionOptions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .organizationPermissionOption { min-height: 44px; }
+}

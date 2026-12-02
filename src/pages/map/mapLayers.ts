@@ -116,6 +116,13 @@ export function createMapLayers({
       });
     }
 
+    if (!map.getSource(SOURCES.area_draw_preview)) {
+      map.addSource(SOURCES.area_draw_preview, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+    }
+
     if (!map.getSource(SOURCES.bairros)) {
       map.addSource(SOURCES.bairros, {
         type: "geojson",
@@ -373,6 +380,20 @@ export function createMapLayers({
           "line-color": "#0ea5e9",
           "line-width": 2.5,
           "line-opacity": 0.95,
+        },
+      });
+    }
+
+    if (!map.getLayer(LAYERS.area_draw_preview)) {
+      map.addLayer({
+        id: LAYERS.area_draw_preview,
+        type: "line",
+        source: SOURCES.area_draw_preview,
+        paint: {
+          "line-color": "#0ea5e9",
+          "line-width": 2.5,
+          "line-opacity": 0.85,
+          "line-dasharray": [2, 2],
         },
       });
     }
@@ -722,6 +743,7 @@ export function createMapLayers({
       LAYERS.selection_ring,
       LAYERS.area_draw_fill,
       LAYERS.area_draw_line,
+      LAYERS.area_draw_preview,
       LAYERS.area_draw_points,
       LAYERS.gps_cone,
       LAYERS.gps_accuracy,

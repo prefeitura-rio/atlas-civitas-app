@@ -1,5 +1,5 @@
 import type * as mapboxgl from "mapbox-gl";
-import type { FeatureCollection, Feature } from "geojson";
+import type { FeatureCollection, Feature, LineString } from "geojson";
 import type { AreaDrawPolygonPoints } from "./mapConfig";
 import { clamp } from "./coordinates";
 import { pointInRing, type PolygonalGeometry } from "./geometry";
@@ -129,6 +129,20 @@ export function getAreaDrawExpandedPoints(
   }
 
   return null;
+}
+
+export function makeAreaDrawPreviewGeoJSON(
+  points: AreaDrawPolygonPoints,
+  target: [number, number] | null
+): FeatureCollection<LineString> {
+  const empty: FeatureCollection<LineString> = { type: "FeatureCollection", features: [] };
+  if (!target || !target.every(Number.isFinite) || !points.length) return empty;
+  const coordinates = [points[points.length - 1], target];
+
+  return {
+    type: "FeatureCollection",
+    features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } }],
+  };
 }
 
 export function insertAreaDrawPoint(
