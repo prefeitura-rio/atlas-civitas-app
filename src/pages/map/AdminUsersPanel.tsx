@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, Eye, EyeOff, Pencil, RefreshCw, RotateCcw, Save, UserCheck, UserPlus, UserX } from "lucide-react";
+import { Check, Copy, Pencil, RotateCcw, UserCheck, UserPlus, UserX } from "lucide-react";
 import { AdminButton } from "./AdminButton";
+import { UserManagementFilters } from "./UserManagementFilters";
+import { AdminUserEditor } from "./AdminUserEditor";
+import { generateStrongPassword } from "./passwordSuggestions";
 import type { AdminUser } from "./types";
 import { isUserRole, roleLabel, type UserRole } from "./roles";
 import { fetchJson, adminInputStyle as inputStyle } from "./shared";
 
 const ADMIN_PAGE_SIZE = 50;
-const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const LOWER = "abcdefghijklmnopqrstuvwxyz";
-const PASSWORD_CHARS = `${UPPER}${LOWER}`;
-const SUGGESTED_PASSWORD_SIZE = 10;
 type OrganizationOption = {
   id: string;
   name: string;
@@ -49,35 +48,6 @@ function normalizeIdLike(value: unknown) {
   if (value === null || value === undefined) return null;
   const normalized = typeof value === "string" ? value.trim() : String(value).trim();
   return normalized || null;
-}
-
-function randomIndex(max: number) {
-  if (max <= 0) return 0;
-  if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
-    const buf = new Uint32Array(1);
-    window.crypto.getRandomValues(buf);
-    return buf[0] % max;
-  }
-  return Math.floor(Math.random() * max);
-}
-
-function generateStrongPassword(size = SUGGESTED_PASSWORD_SIZE) {
-  const safeSize = Math.max(2, size);
-  const chars = [
-    UPPER[randomIndex(UPPER.length)],
-    LOWER[randomIndex(LOWER.length)],
-  ];
-
-  for (let i = chars.length; i < safeSize; i++) {
-    chars.push(PASSWORD_CHARS[randomIndex(PASSWORD_CHARS.length)]);
-  }
-
-  for (let i = chars.length - 1; i > 0; i--) {
-    const j = randomIndex(i + 1);
-    [chars[i], chars[j]] = [chars[j], chars[i]];
-  }
-
-  return chars.join("");
 }
 
 function getUserExpirationBadge(expiresAt?: string | null) {
@@ -160,7 +130,7 @@ export function AdminUsersPanel({
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [organizations, setOrganizations] = useState<OrganizationOption[]>([]);
 
-  const [editingUserId, setEditingUserId] = useState<string | null>(null);
+  const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [cpf, setCpf] = useState("");
@@ -169,21 +139,17 @@ export function AdminUsersPanel({
   const [organizationName, setOrganizationName] = useState("");
   const [selectedOrganizationId, setSelectedOrganizationId] = useState("");
   const [password, setPassword] = useState("");
-  const [suggestedPassword, setSuggestedPassword] = useState("");
   const [passwordCopied, setPasswordCopied] = useState(false);
-  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [role, setRole] = useState<UserRole>("user");
-  const [editingUserRole, setEditingUserRole] = useState<UserRole | null>(null);
-  const [isActive, setIsActive] = useState(true);
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
   const [isOrganizationDropdownOpen, setIsOrganizationDropdownOpen] = useState(false);
   const [organizationSearch, setOrganizationSearch] = useState("");
   const roleDropdownRef = useRef<HTMLDivElement | null>(null);
   const organizationDropdownRef = useRef<HTMLDivElement | null>(null);
-  const passwordInputRef = useRef<HTMLInputElement | null>(null);
   const passwordCopyTimeoutRef = useRef<number | null>(null);
   const [userTab, setUserTab] = useState<"create" | "manage">("create");
   const [userSearch, setUserSearch] = useState("");
+  const [organizationFilterId, setOrganizationFilterId] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [visibleMobileUserCount, setVisibleMobileUserCount] = useState(ADMIN_PAGE_SIZE);
   const isManagerViewer = viewerRole === "manager";
@@ -198,8 +164,6 @@ export function AdminUsersPanel({
   }, [isManagerViewer, role]);
 
   function resetUserForm() {
-    setEditingUserId(null);
-    setEditingUserRole(null);
     setEmail("");
     setFullName("");
     setCpf("");
@@ -208,10 +172,8 @@ export function AdminUsersPanel({
     setOrganizationName("");
     setSelectedOrganizationId("");
     setPassword("");
-    setSuggestedPassword("");
     setPasswordCopied(false);
     setRole("user");
-    setIsActive(true);
     setIsRoleDropdownOpen(false);
     setIsOrganizationDropdownOpen(false);
     setErr(null);
@@ -287,7 +249,7 @@ export function AdminUsersPanel({
   useEffect(() => {
     setCurrentPage(1);
     setVisibleMobileUserCount(ADMIN_PAGE_SIZE);
-  }, [users.length, userSearch]);
+  }, [users.length, userSearch, organizationFilterId]);
 
   useEffect(() => {
     function handleDocClick(e: MouseEvent) {
@@ -329,40 +291,17 @@ export function AdminUsersPanel({
       return;
     }
 
-    setUserTab("create");
-    setEditingUserId(user.id);
-    setEditingUserRole(isUserRole(nextRole) ? nextRole : "user");
-    setEmail(user.email || "");
-    setFullName(user.full_name || "");
-    setCpf(formatCpf(user.cpf || ""));
-    setMatricula(user.matricula || "");
-    const nextSelectedOrganizationId = normalizeIdLike(user.organization_id);
-    const nextOrganizationName = (user.orgao || user.organization_name || "").toString().trim();
-    const matchedOrganization =
-      organizations.find(
-        (organization) => nextSelectedOrganizationId && organization.id === nextSelectedOrganizationId
-      ) || organizations.find((organization) => nextOrganizationName && organization.name === nextOrganizationName);
-    setSelectedOrganizationId(nextSelectedOrganizationId || matchedOrganization?.id || "");
-    setOrganizationName(nextOrganizationName || matchedOrganization?.name || "");
-    setOrganizationUnit((user.unidade || matchedOrganization?.organization_type || "").toString());
-    setPassword("");
-    setSuggestedPassword("");
-    setPasswordCopied(false);
-    setRole(isUserRole(nextRole) ? nextRole : "user");
-    setIsActive(!!user.is_active);
+    setUserTab("manage");
+    setEditingUser(user);
+    setIsOrganizationDropdownOpen(false);
+    setErr(null);
+    setSuccess(null);
   }
 
   function refreshPasswordSuggestion() {
-    if (editingUserId) return;
-    setSuggestedPassword(generateStrongPassword());
-  }
-
-  function applySuggestedPassword() {
-    if (!suggestedPassword || editingUserId) return;
-    setPassword(suggestedPassword);
+    setPassword(generateStrongPassword());
     setPasswordCopied(false);
     setErr(null);
-    passwordInputRef.current?.focus();
   }
 
   async function copyPassword() {
@@ -437,9 +376,6 @@ export function AdminUsersPanel({
     if (!trimmedFullName || trimmedFullName.length < 3) return setErr("Nome completo inválido.");
     if (!normalizedRole) return setErr("Role é obrigatório (admin/manager/user/user_stream).");
     if (!isUserRole(normalizedRole)) return setErr("Role deve ser admin, manager, user ou user_stream.");
-    if (isManagerViewer && editingUserRole && !canManagerTouchRole(editingUserRole)) {
-      return setErr("Gestor não pode criar ou editar admin ou outro gestor.");
-    }
     if (isManagerViewer && !canManagerTouchRole(normalizedRole as UserRole)) {
       return setErr("Gestor não pode criar ou editar admin ou outro gestor.");
     }
@@ -447,11 +383,7 @@ export function AdminUsersPanel({
     if (!cpfForPayload && !matriculaForPayload) return setErr("Informe cpf ou matrícula.");
     if (cpfForPayload && cpfForPayload.length !== 11) return setErr("CPF deve ter 11 dígitos.");
 
-    if (!editingUserId) {
-      if (!trimmedPassword || trimmedPassword.length < 8) return setErr("Senha mínima: 8 caracteres.");
-    }
-
-    const isCreatingUser = !editingUserId;
+    if (!trimmedPassword || trimmedPassword.length < 8) return setErr("Senha mínima: 8 caracteres.");
     const organizationReferencePayload = resolvedOrganizationId
       ? { organization_id: resolvedOrganizationId }
       : resolvedOrganizationName
@@ -467,41 +399,19 @@ export function AdminUsersPanel({
     };
 
     try {
-      if (isCreatingUser) {
-        const payload: UserPayload = {
-          ...baseUserPayload,
-          password: trimmedPassword,
-          role: normalizedRole as UserRole,
-        };
-
-        await fetchJson(USERS_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(payload),
-        });
-      } else {
-        const payload: Partial<UserPayload> & { is_active: boolean } = {
-          is_active: isActive,
-          ...baseUserPayload,
-          role: normalizedRole as UserRole,
-        };
-        if (trimmedPassword) payload.password = trimmedPassword;
-
-        await fetchJson(`${USERS_URL}/${editingUserId}`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(payload),
-        });
-      }
+      const payload: UserPayload = {
+        ...baseUserPayload,
+        password: trimmedPassword,
+        role: normalizedRole as UserRole,
+      };
+      await fetchJson(USERS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload),
+      });
 
       resetUserForm();
-      setSuccess(isCreatingUser ? "Usuário criado com sucesso." : "Usuário atualizado com sucesso.");
+      setSuccess("Usuário criado com sucesso.");
       loadUsers();
     } catch (e: any) {
       setErr(e?.message || "Erro ao salvar usuário");
@@ -517,7 +427,6 @@ export function AdminUsersPanel({
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (editingUserId === userId) resetUserForm();
       loadUsers();
     } catch (e: any) {
       setErr(e?.message || "Erro ao desativar usuário");
@@ -540,7 +449,9 @@ export function AdminUsersPanel({
   }
 
   const normalizedUserSearch = userSearch.trim().toLowerCase();
-  const normalizedUserSearchDigits = normalizedUserSearch.replace(/\D/g, "");
+  const normalizedUserSearchDigits = /^[\d.\s-]+$/.test(normalizedUserSearch)
+    ? normalizedUserSearch.replace(/\D/g, "")
+    : "";
   const filteredOrganizations = useMemo(() => {
     const q = organizationSearch.trim().toLowerCase();
     if (!q) return organizations;
@@ -557,18 +468,40 @@ export function AdminUsersPanel({
   const selectedOrganizationUnit = selectedOrganizationOption?.organization_type || "";
   const cpfOrMatriculaError = err === "Informe cpf ou matrícula.";
   const filteredUsers = users.filter((user) => {
+    if (organizationFilterId && user.organization_id !== organizationFilterId) return false;
     if (!normalizedUserSearch) return true;
     const name = (user.full_name || "").toLowerCase();
+    const emailValue = (user.email || "").toLowerCase();
     const organizationNameValue = (user.orgao || user.organization_name || "").toLowerCase();
     const cpfDigits = (user.cpf || "").replace(/\D/g, "");
     const matriculaText = (user.matricula || "").toLowerCase();
     return (
       name.includes(normalizedUserSearch) ||
+      emailValue.includes(normalizedUserSearch) ||
       organizationNameValue.includes(normalizedUserSearch) ||
       matriculaText.includes(normalizedUserSearch) ||
       (normalizedUserSearchDigits && cpfDigits.includes(normalizedUserSearchDigits))
     );
   });
+
+  if (editingUser) {
+    return (
+      <AdminUserEditor
+        key={editingUser.id}
+        apiBase={apiBase}
+        token={token}
+        userId={editingUser.id}
+        organizations={organizations}
+        viewerRole={viewerRole}
+        onCancel={() => setEditingUser(null)}
+        onSaved={() => {
+          setEditingUser(null);
+          setSuccess("Usuário atualizado com sucesso.");
+          void loadUsers();
+        }}
+      />
+    );
+  }
 
   return (
     <div style={{ display: "grid", gap: 12 }}>
@@ -634,7 +567,7 @@ export function AdminUsersPanel({
           }}
         >
         <div style={{ fontWeight: 900, fontSize: 13, marginBottom: 10 }}>
-          {editingUserId ? "Editar usuário" : "Criar usuário"}
+          Criar usuário
         </div>
 
         <div
@@ -807,18 +740,20 @@ export function AdminUsersPanel({
           <div style={{ display: "grid", gap: 6 }}>
             <div style={{ position: "relative" }}>
               <input
-                ref={passwordInputRef}
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
                   setPasswordCopied(false);
                 }}
                 onClick={refreshPasswordSuggestion}
-                placeholder={editingUserId ? "nova senha (opcional)" : "senha (mín 8)"}
-                type={isPasswordVisible ? "text" : "password"}
+                placeholder="senha (mín 8)"
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                aria-describedby="create-user-password-hint"
                 style={{
                   ...inputStyle(),
-                  paddingRight: 70,
+                  paddingRight: 44,
                   opacity: 1,
                   cursor: "text",
                 }}
@@ -834,23 +769,12 @@ export function AdminUsersPanel({
                   gap: 6,
                 }}
               >
-                <AdminButton onClick={() => setIsPasswordVisible((isVisible) => !isVisible)} title={isPasswordVisible ? "Ocultar senha" : "Mostrar senha"} aria-label={isPasswordVisible ? "Ocultar senha" : "Mostrar senha"} size="compactIcon" icon={isPasswordVisible ? EyeOff : Eye} />
                 <AdminButton onClick={copyPassword} disabled={!password} title={password ? "Copiar senha" : "Digite uma senha para copiar"} aria-label={password ? "Copiar senha" : "Digite uma senha para copiar"} size="compactIcon" icon={passwordCopied ? Check : Copy} />
               </div>
             </div>
-            {editingUserId && (
-              <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(15,23,42,0.58)", paddingLeft: 2 }}>
-                Deixe em branco para manter a senha atual.
-              </div>
-            )}
-            {!editingUserId && suggestedPassword && (
-              <AdminButton onClick={applySuggestedPassword} title="Usar senha sugerida" variant="ghost" size="small" style={{ justifySelf: "start" }}>
-                Sugerida:{" "}
-                <span style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}>
-                  {suggestedPassword}
-                </span>
-              </AdminButton>
-            )}
+            <div id="create-user-password-hint" style={{ fontSize: 11, color: "#71869a" }}>
+              Clique no campo para gerar uma senha. Clique novamente para trocar.
+            </div>
           </div>
 
           <div className="customSelect" ref={roleDropdownRef}>
@@ -877,38 +801,15 @@ export function AdminUsersPanel({
             )}
           </div>
 
-          <label
-            className="adminLabelWrap"
-            style={{
-              display: "flex",
-              gap: 10,
-              alignItems: "center",
-              padding: "10px 12px",
-              borderRadius: 14,
-              border: "1px solid rgba(0,0,0,0.10)",
-              background: "rgba(255,255,255,0.95)",
-              fontWeight: 900,
-              color: "rgba(0,0,0,0.82)",
-              gridColumn: isMobile ? "1 / span 1" : "1 / span 2",
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={isActive}
-              onChange={(e) => setIsActive(e.target.checked)}
-              style={{ transform: "scale(1.1)" }}
-            />
-            Ativo
-          </label>
+
         </div>
 
-        <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
-          <AdminButton onClick={save} variant="primary" icon={editingUserId ? Save : UserPlus}>
-            {editingUserId ? "Salvar alterações" : "Criar usuário"}
-          </AdminButton>
-
+        <div className="adminFormActions" style={{ marginTop: 10 }}>
           <AdminButton onClick={resetUserForm} icon={RotateCcw}>
             Limpar
+          </AdminButton>
+          <AdminButton onClick={save} variant="primary" icon={UserPlus}>
+            Criar usuário
           </AdminButton>
         </div>
 
@@ -934,15 +835,21 @@ export function AdminUsersPanel({
           </div>
         </div>
 
-        <div style={{ marginBottom: 10, display: "flex", gap: 8, alignItems: "center" }}>
-          <input
-            value={userSearch}
-            onChange={(e) => setUserSearch(e.target.value)}
-            placeholder="Filtrar por nome, CPF, matrícula ou órgão"
-            style={{ ...inputStyle(), flex: 1, minWidth: 0 }}
-          />
-          <AdminButton onClick={loadUsers} title="Recarregar usuários" aria-label="Recarregar usuários" size="icon" icon={RefreshCw} loading={loadingUsers} />
-        </div>
+        {err && <p role="alert" style={{ color: "#b33143", fontSize: 12 }}>{err}</p>}
+        {success && <p role="status" style={{ color: "#166534", fontSize: 12 }}>{success}</p>}
+        <UserManagementFilters
+          search={userSearch}
+          onSearchChange={setUserSearch}
+          organizationId={organizationFilterId}
+          onOrganizationChange={setOrganizationFilterId}
+          organizations={organizations}
+          loadingOrganizations={loadingOrganizations}
+          loading={loadingUsers || loadingOrganizations}
+          onReload={() => {
+            void loadUsers();
+            void loadOrganizations();
+          }}
+        />
 
           <div
             className="scrollbarHidden"

@@ -5,6 +5,7 @@ import { fetchJson, getPointCollectionIdentifiers } from "./shared";
 import type { Camera, CameraIntel, CameraLpr, Radar } from "./types";
 
 type Options = {
+  isMobile: boolean;
   cameras: Camera[];
   camerasIntel: CameraIntel[];
   camerasLpr: CameraLpr[];
@@ -16,10 +17,9 @@ type Options = {
 };
 
 export function useMapSearch({
-  cameras, camerasIntel, camerasLpr, radares, flyToPoint, setPanel, setPanelOpen, setMobileSearchOpen,
+  isMobile, cameras, camerasIntel, camerasLpr, radares, flyToPoint, setPanel, setPanelOpen, setMobileSearchOpen,
 }: Options) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchMode, setSearchMode] = useState<"address" | "equipment">("address");
   const [searchErr, setSearchErr] = useState<string | null>(null);
   const [searchPin, setSearchPin] = useState<{ lng: number; lat: number } | null>(null);
   const [searchEquipmentPoint, setSearchEquipmentPoint] = useState<{ lng: number; lat: number } | null>(null);
@@ -33,8 +33,23 @@ export function useMapSearch({
   const searchGenerationRef = useRef(0);
 
   const mobileSearchSubmittingRef = useRef(false);
+  const lastSearchWasEquipmentRef = useRef(false);
 
-  async function handleSearch(queryOverride?: string, modeOverride?: "address" | "equipment", generation?: number): Promise<boolean> {
+  function showLocation(lng: number, lat: number, zoom: number) {
+    lastSearchWasEquipmentRef.current = false;
+    setSearchPin({ lng, lat });
+    setSearchEquipmentPoint(isMobile ? null : { lng, lat });
+    setSearchEquipmentViewport(null);
+    addressSearchFlyPendingRef.current = true;
+    setSearchedEquipment([]);
+    setSearchEquipmentTitle(isMobile ? "" : "Equipamentos próximos da busca");
+    if (isMobile) setPanelOpen(false);
+    else setPanel("map");
+    flyToPoint(lng, lat, zoom);
+    searchTimerRef.current = window.setTimeout(() => setSearchPin(null), 4000);
+  }
+
+  async function handleSearch(queryOverride?: string, generation?: number): Promise<boolean> {
     const q = (queryOverride ?? searchQuery).trim();
     if (!q) return false;
     const currentGeneration = generation ?? ++searchGenerationRef.current;
@@ -43,31 +58,33 @@ export function useMapSearch({
     setSearchErr(null);
     if (searchTimerRef.current) window.clearTimeout(searchTimerRef.current);
 
-    if ((modeOverride ?? searchMode) === "equipment") {
-      if (!/^\d+$/.test(q)) {
-        setSearchErr("Informe somente o número do equipamento.");
-        return false;
-      }
-      const requestedCode = q.replace(/^0+(?=\d)/, "");
-      const hasRequestedCode = (item: any) =>
-        getPointCollectionIdentifiers(item).some((identifier) => {
-          const numericIdentifier = String(identifier).replace(/\D/g, "");
-          return numericIdentifier.replace(/^0+(?=\d)/, "") === requestedCode;
-        });
-      const entries = [
-        ...cameras.map((item: any) => ({ item, kind: "Câmera" })),
-        ...camerasIntel.map((item: any) => ({ item, kind: "Super Câmera" })),
-        ...camerasLpr.map((item: any) => ({ item, kind: "LPR" })),
-        ...radares.map((item: any) => ({ item, kind: "Radar" })),
-      ].filter(({ item }) => hasRequestedCode(item));
+    const numericQuery = /^\d+$/.test(q);
+    const requestedCode = q.replace(/^0+(?=\d)/, "");
+    const hasRequestedCode = (item: any) =>
+      getPointCollectionIdentifiers(item).some((identifier) => {
+        const text = String(identifier).trim();
+        return numericQuery
+          ? text.replace(/\D/g, "").replace(/^0+(?=\d)/, "") === requestedCode
+          : text.toLocaleLowerCase("pt-BR") === q.toLocaleLowerCase("pt-BR");
+      });
+    const entries = [
+      ...cameras.map((item: any) => ({ item, kind: "Câmera" })),
+      ...camerasIntel.map((item: any) => ({ item, kind: "Super Câmera" })),
+      ...camerasLpr.map((item: any) => ({ item, kind: "LPR" })),
+      ...radares.map((item: any) => ({ item, kind: "Radar" })),
+    ].filter(({ item }) => hasRequestedCode(item));
 
+    if (numericQuery || entries.length) {
+      setSearchPin(null);
+      setSearchEquipmentViewport(null);
+      setSearchEquipmentPoint(null);
       if (!entries.length) {
         setSearchedEquipment([]);
         setSearchErr("Nenhum equipamento encontrado.");
         return false;
       }
-      setSearchEquipmentPoint(null);
       setSearchedEquipment(entries);
+      lastSearchWasEquipmentRef.current = true;
       setSearchEquipmentTitle("Equipamentos encontrados");
       setPanel("map");
       return true;
@@ -111,7 +128,7 @@ export function useMapSearch({
       return inside;
     }
 
-    const coordMatch = q.match(/(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/i);
+    const coordMatch = q.match(/^(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)$/);
     if (coordMatch) {
       const lat = Number(coordMatch[1]);
       const lng = Number(coordMatch[2]);
@@ -120,15 +137,7 @@ export function useMapSearch({
           setSearchErr("Somente município do Rio de Janeiro.");
           return false;
         }
-        setSearchPin({ lng, lat });
-        setSearchEquipmentPoint({ lng, lat });
-        setSearchEquipmentViewport(null);
-        addressSearchFlyPendingRef.current = true;
-        setSearchedEquipment([]);
-        setSearchEquipmentTitle("Equipamentos próximos da busca");
-        setPanel("map");
-        flyToPoint(lng, lat, 16);
-        searchTimerRef.current = window.setTimeout(() => setSearchPin(null), 4000);
+        showLocation(lng, lat, 16);
         return true;
       }
     }
@@ -203,17 +212,9 @@ export function useMapSearch({
         setSearchErr("Somente município do Rio de Janeiro.");
         return false;
       }
-      setSearchPin({ lng, lat });
-      setSearchEquipmentPoint({ lng, lat });
-      setSearchEquipmentViewport(null);
-      addressSearchFlyPendingRef.current = true;
-      setSearchedEquipment([]);
-      setSearchEquipmentTitle("Equipamentos próximos da busca");
-      setPanel("map");
       const isAddress =
         Array.isArray(f.place_type) && (f.place_type.includes("address") || f.place_type.includes("poi"));
-      flyToPoint(lng, lat, isAddress ? 17.5 : 16);
-      searchTimerRef.current = window.setTimeout(() => setSearchPin(null), 4000);
+      showLocation(lng, lat, isAddress ? 17.5 : 16);
       return true;
     } catch (e: any) {
       if (isCurrentSearch()) setSearchErr(e?.message || "Falha ao buscar endereço.");
@@ -221,7 +222,7 @@ export function useMapSearch({
     }
   }
 
-  function scheduleAutomaticSearch(nextQuery: string, nextMode: "address" | "equipment") {
+  function scheduleAutomaticSearch(nextQuery: string) {
     const generation = ++searchGenerationRef.current;
     if (automaticSearchTimerRef.current) window.clearTimeout(automaticSearchTimerRef.current);
     setSearchErr(null);
@@ -230,9 +231,9 @@ export function useMapSearch({
     setSearchedEquipment([]);
     const trimmedQuery = nextQuery.trim();
     if (!trimmedQuery) return;
-    if (nextMode === "address" && trimmedQuery.length < 3) return;
+    if (!/^\d+$/.test(trimmedQuery) && trimmedQuery.length < 3) return;
     automaticSearchTimerRef.current = window.setTimeout(() => {
-      void handleSearch(trimmedQuery, nextMode, generation);
+      void handleSearch(trimmedQuery, generation);
       automaticSearchTimerRef.current = null;
     }, 700);
   }
@@ -244,7 +245,7 @@ export function useMapSearch({
       const ok = await handleSearch(queryOverride);
       if (ok) {
         setMobileSearchOpen(false);
-        setPanelOpen(true);
+        setPanelOpen(!isMobile || lastSearchWasEquipmentRef.current);
       }
     } finally {
       mobileSearchSubmittingRef.current = false;
@@ -254,8 +255,6 @@ export function useMapSearch({
   return {
     searchQuery,
     setSearchQuery,
-    searchMode,
-    setSearchMode,
     searchErr,
     setSearchErr,
     searchPin,

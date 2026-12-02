@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Building2,
+  ChevronDown,
+  Check,
   PenTool,
   Pencil,
   RefreshCw,
@@ -13,6 +15,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AdminButton } from "./AdminButton";
+import { OrganizationUsers } from "./OrganizationUsers";
+import "./organization-form.css";
 import type { AdminOrganization, FeatureCatalogItem } from "./types";
 import { fetchJson, adminInputStyle as inputStyle } from "./shared";
 import { normalizeFeatureCode, normalizeFeatureCodes } from "../../app/featureCodes";
@@ -335,6 +339,7 @@ export function AdminOrganizationsPanel({
   const [id, setId] = useState<string | null>(null);
   const [form, setForm] = useState<OrganizationForm>(getInitialForm);
   const [originalForm, setOriginalForm] = useState<OrganizationForm | null>(null);
+  const [expandedOrganizationId, setExpandedOrganizationId] = useState<string | null>(null);
   const [manageFilter, setManageFilter] = useState("");
   const [page, setPage] = useState(1);
   const [mobileCount, setMobileCount] = useState(ADMIN_PAGE_SIZE);
@@ -637,7 +642,7 @@ export function AdminOrganizationsPanel({
   }
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className={`organizationPanel ${orgTab === "create" ? "organizationPanelCreate" : ""}`} style={{ display: "grid", gap: 12 }}>
       {!isMobile ? (
         <div className="tabsRail tabsRailSection tabsRailCompact">
           <button className={`subTab ${orgTab === "create" ? "subTabActive" : ""}`} onClick={() => setOrgTab("create")}>
@@ -692,7 +697,7 @@ export function AdminOrganizationsPanel({
 
       {orgTab === "create" && (
         <div
-          className="adminCard"
+          className="adminCard organizationForm"
           style={{
             padding: 12,
             borderRadius: 16,
@@ -700,97 +705,108 @@ export function AdminOrganizationsPanel({
             border: "1px solid rgba(0,0,0,0.10)",
           }}
         >
-          <div style={{ fontWeight: 900, fontSize: 13, marginBottom: 10 }}>
+          <div className="organizationFormTitle">
             {id ? "Editar organização" : "Criar organização"}
           </div>
 
           <div
-            className="adminGrid2"
-            style={{ display: "grid", gap: 10, gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr" }}
+            className="organizationFormFields"
           >
-            <input
-              value={form.name}
-              onChange={(e) => setField("name", e.target.value)}
-              placeholder="nome da organização"
-              style={inputStyle()}
-            />
-            <div className="customSelect" ref={organizationTypeWrapRef}>
-              <button
-                type="button"
-                className="customSelectBtn"
-                onClick={() => {
-                  setOrganizationTypeOpen((v) => {
-                    const next = !v;
-                    if (next) setJurisdictionLevelOpen(false);
-                    return next;
-                  });
-                }}
-                style={{ fontWeight: 500 }}
-              >
-                <span>{form.organization_type || (organizationCatalogsLoading ? "Carregando tipos..." : "tipo da organização")}</span>
-                <span className="customSelectChevron" />
-              </button>
-              {organizationTypeOpen && (
-                <div className="customSelectMenu">
-                  {organizationTypeOptions.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      className={`customSelectItem ${form.organization_type === option ? "customSelectItemActive" : ""}`}
-                      onClick={() => {
-                        setField("organization_type", option);
-                        setOrganizationTypeOpen(false);
-                      }}
-                      style={{ fontWeight: 500 }}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              )}
+            <label className="organizationFormField organizationFormName">
+              <span>Nome da organização</span>
+              <input
+                value={form.name}
+                onChange={(e) => setField("name", e.target.value)}
+                placeholder="nome da organização"
+                style={inputStyle()}
+              />
+            </label>
+            <div className="organizationFormField organizationFormType">
+              <span>Tipo da organização</span>
+              <div className="customSelect" ref={organizationTypeWrapRef}>
+                <button
+                  type="button"
+                  className="customSelectBtn"
+                  onClick={() => {
+                    setOrganizationTypeOpen((v) => {
+                      const next = !v;
+                      if (next) setJurisdictionLevelOpen(false);
+                      return next;
+                    });
+                  }}
+                  style={{ fontWeight: 500 }}
+                >
+                  <span>{form.organization_type || (organizationCatalogsLoading ? "Carregando tipos..." : "tipo da organização")}</span>
+                  <span className="customSelectChevron" />
+                </button>
+                {organizationTypeOpen && (
+                  <div className="customSelectMenu">
+                    {organizationTypeOptions.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        className={`customSelectItem ${form.organization_type === option ? "customSelectItemActive" : ""}`}
+                        onClick={() => {
+                          setField("organization_type", option);
+                          setOrganizationTypeOpen(false);
+                        }}
+                        style={{ fontWeight: 500 }}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-            <input
-              value={form.acronym}
-              onChange={(e) => setField("acronym", e.target.value)}
-              placeholder="sigla"
-              style={inputStyle()}
-            />
-            <div className="customSelect" ref={jurisdictionLevelWrapRef}>
-              <button
-                type="button"
-                className="customSelectBtn"
-                onClick={() => {
-                  setJurisdictionLevelOpen((v) => {
-                    const next = !v;
-                    if (next) setOrganizationTypeOpen(false);
-                    return next;
-                  });
-                }}
-                style={{ fontWeight: 500 }}
-              >
-                <span>
-                  {form.jurisdiction_level || (organizationCatalogsLoading ? "Carregando níveis..." : "nível de jurisdição")}
-                </span>
-                <span className="customSelectChevron" />
-              </button>
-              {jurisdictionLevelOpen && (
-                <div className="customSelectMenu">
-                  {jurisdictionLevelOptions.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      className={`customSelectItem ${form.jurisdiction_level === option ? "customSelectItemActive" : ""}`}
-                      onClick={() => {
-                        setField("jurisdiction_level", option);
-                        setJurisdictionLevelOpen(false);
-                      }}
-                      style={{ fontWeight: 500 }}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              )}
+            <label className="organizationFormField organizationFormAcronym">
+              <span>Sigla</span>
+              <input
+                value={form.acronym}
+                onChange={(e) => setField("acronym", e.target.value)}
+                placeholder="sigla"
+                style={inputStyle()}
+              />
+            </label>
+            <div className="organizationFormField organizationFormJurisdiction">
+              <span>Jurisdição</span>
+              <div className="customSelect" ref={jurisdictionLevelWrapRef}>
+                <button
+                  type="button"
+                  className="customSelectBtn"
+                  onClick={() => {
+                    setJurisdictionLevelOpen((v) => {
+                      const next = !v;
+                      if (next) setOrganizationTypeOpen(false);
+                      return next;
+                    });
+                  }}
+                  style={{ fontWeight: 500 }}
+                >
+                  <span>
+                    {form.jurisdiction_level || (organizationCatalogsLoading ? "Carregando níveis..." : "nível de jurisdição")}
+                  </span>
+                  <span className="customSelectChevron" />
+                </button>
+                {jurisdictionLevelOpen && (
+                  <div className="customSelectMenu">
+                    {jurisdictionLevelOptions.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        className={`customSelectItem ${form.jurisdiction_level === option ? "customSelectItemActive" : ""}`}
+                        onClick={() => {
+                          setField("jurisdiction_level", option);
+                          setJurisdictionLevelOpen(false);
+                        }}
+                        style={{ fontWeight: 500 }}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -800,226 +816,81 @@ export function AdminOrganizationsPanel({
             </div>
           )}
 
-          <div style={{ marginTop: 10, display: "grid", gap: 10 }}>
-            {catalogErr && (
-              <div style={{ fontSize: 11, color: "#92400e" }}>
-                {catalogErr}. Usando catálogo local para edição.
-              </div>
-            )}
+          {catalogErr && <div className="organizationCatalogWarning">{catalogErr}. Usando catálogo local para edição.</div>}
 
+          <div className="organizationPermissionsTitle">
+            <span>Permissões de acesso</span>
+            <small>{form.feature_codes.length} selecionada(s)</small>
+          </div>
+          <div className="organizationPermissions">
             {[
+              { key: "layers", title: "Camadas", sections: [{ key: "layers-layers", items: layersItems }] },
               {
-                key: "layers",
-                columns: "1fr",
-                sections: [{ key: "layers", title: "Camadas", items: layersItems, columns: isMobile ? "1fr" : "repeat(3, minmax(0, 1fr))" }],
+                key: "extraction", title: "Extração de dados", sections: [
+                  { key: "extraction-without-extraction", title: "Sem extração", items: extractionWithoutItems },
+                  { key: "extraction-with-extraction", title: "Com extração", items: extractionWithItems, danger: true },
+                ],
               },
-                {
-                  key: "extraction",
-                  columns: isMobile ? "1fr" : "repeat(2, minmax(0, 1fr))",
-                  sections: [
-                  { key: "without-extraction", title: "Sem extração de dados", items: extractionWithoutItems, columns: "1fr" },
-                  { key: "with-extraction", title: "Com extração de dados", items: extractionWithItems, columns: "1fr", tone: "danger" },
-                  ],
-                },
-              {
-                key: "tools",
-                columns: "1fr",
-                sections: [{ key: "tools", title: "Ferramentas", items: toolsItems, columns: isMobile ? "1fr" : "repeat(2, minmax(0, 1fr))" }],
-              },
+              { key: "tools", title: "Ferramentas", sections: [{ key: "tools-tools", items: toolsItems }] },
             ].map((group) => (
-              <div
-                key={group.key}
-                style={{
-                  display: "grid",
-                  gap: 10,
-                  gridTemplateColumns: group.columns,
-                }}
-              >
-                {group.sections.map((section) => (
-                  <div
-                    key={section.title}
-                    style={{
-                      padding: 8,
-                      borderRadius: 14,
-                      border:
-                        section.title === "Ferramentas"
-                          ? "1px solid rgba(0,0,0,0.08)"
-                          : group.key === "extraction"
-                            ? "1px solid rgba(0,0,0,0.08)"
-                            : "1px solid rgba(0,0,0,0.08)",
-                      background:
-                        group.key === "extraction"
-                          ? section.tone === "danger"
-                            ? "linear-gradient(180deg, rgba(254,242,242,0.96) 0%, rgba(255,241,241,0.88) 100%)"
-                            : "rgba(248,250,252,0.86)"
-                          : "rgba(248,250,252,0.86)",
-                      display: "grid",
-                      gap: 10,
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                      <div
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 900,
-                          color:
-                            group.key === "extraction"
-                              ? section.tone === "danger"
-                                ? "#991b1b"
-                                : "rgba(0,0,0,0.78)"
-                              : "rgba(0,0,0,0.78)",
-                        }}
-                      >
-                        {section.title}
+              <section key={group.key} className={`organizationPermissionSection organizationPermissionSection-${group.key}`}>
+                <h3 className="organizationPermissionGroupTitle">{group.title}</h3>
+                <div className={group.key === "extraction" ? "organizationExtractionColumns" : ""}>
+                  {group.sections.map((section) => (
+                    <div key={section.key} className={`organizationPermissionColumn ${"danger" in section && section.danger ? "organizationPermissionColumnDanger" : ""}`}>
+                      <div className="organizationPermissionHeading">
+                        {"title" in section && <h4>{section.title}</h4>}
+                        <span data-testid={`organization-section-count-${section.key}`}>
+                          {catalogLoading ? "Carregando..." : `${section.items.filter((item) => form.feature_codes.includes(item.code)).length} selecionada(s)`}
+                        </span>
                       </div>
-                      <div
-                        data-testid={`organization-section-count-${group.key}-${section.key}`}
-                        style={{ fontSize: 11, opacity: 0.72 }}
-                      >
-                        {catalogLoading ? "Carregando catálogo..." : `${section.items.filter((item) => form.feature_codes.includes(item.code)).length} selecionada(s)`}
-                      </div>
-                    </div>
-
-                    <div
-                      style={{
-                        display: "grid",
-                        gap: 6,
-                        gridTemplateColumns: section.columns,
-                      }}
-                    >
-                      {section.items.map((feature) => {
-                        const active = form.feature_codes.includes(feature.code);
-                        const icon = FEATURE_CARD_ICONS[feature.code] || { kind: "lucide", Icon: Building2 };
-                        const isDesenharArea = feature.code === "desenhar_area";
-                        return (
-                          <div
-                            key={feature.code}
-                            style={
-                              isMobile && isDesenharArea
-                                ? {
-                                    display: "grid",
-                                    gap: 4,
-                                    gridTemplateRows: "12px 48px",
-                                    width: "100%",
-                                  }
-                                : { position: "relative", overflow: "visible", width: "100%" }
-                            }
-                            >
-                            {isMobile && isDesenharArea ? (
-                              <div
-                                style={{
-                                  fontSize: 11,
-                                  fontWeight: 900,
-                                  color: "#991b1b",
-                                  lineHeight: 1.1,
-                                  whiteSpace: "nowrap",
-                                  pointerEvents: "none",
-                                  alignSelf: "end",
-                                }}
-                              >
-                                Com extração de dados
-                              </div>
-                            ) : (
-                              isDesenharArea && (
-                                <div
-                                  style={{
-                                    position: "absolute",
-                                    left: 2,
-                                    top: -16,
-                                    fontSize: 11,
-                                    fontWeight: 900,
-                                    color: "#991b1b",
-                                    lineHeight: 1.1,
-                                    whiteSpace: "nowrap",
-                                    pointerEvents: "none",
-                                  }}
-                                >
-                                  Com extração de dados
-                                </div>
-                              )
-                            )}
+                      <div className="organizationPermissionOptions">
+                        {section.items.map((feature) => {
+                          const active = form.feature_codes.includes(feature.code);
+                          const icon = FEATURE_CARD_ICONS[feature.code] || { kind: "lucide", Icon: Building2 };
+                          const isDesenharArea = feature.code === "desenhar_area";
+                          const label = feature.name.replace(/\s+(com|sem) extração de dados$/i, "");
+                          return (
                             <button
+                              key={feature.code}
                               type="button"
+                              className={`organizationPermissionOption ${isDesenharArea ? "organizationPermissionOptionDanger" : ""}`}
                               onClick={() => toggleFeature(feature.code)}
                               data-testid={`organization-feature-${feature.code}`}
                               data-feature-code={feature.code}
                               data-active={active ? "true" : "false"}
+                              aria-label={feature.name}
                               aria-pressed={active}
-                              style={{
-                                position: "relative",
-                                textAlign: "left",
-                                width: "100%",
-                                minWidth: 0,
-                                boxSizing: "border-box",
-                                padding: isMobile ? "11px 13px" : "11px 12px",
-                                height: 48,
-                                borderRadius: 10,
-                                border: isDesenharArea
-                                  ? active
-                                    ? "1px solid rgba(185,28,28,0.34)"
-                                    : "1px solid rgba(220,38,38,0.12)"
-                                  : active
-                                    ? group.key === "extraction"
-                                      ? section.tone === "danger"
-                                        ? "1px solid rgba(185,28,28,0.34)"
-                                        : "1px solid rgba(37,99,235,0.32)"
-                                      : "1px solid rgba(37,99,235,0.32)"
-                                    : "1px solid rgba(0,0,0,0.10)",
-                                background: active
-                                  ? isDesenharArea
-                                    ? "rgba(254,226,226,0.90)"
-                                    : group.key === "extraction" && section.tone === "danger"
-                                      ? "rgba(254,226,226,0.92)"
-                                      : "rgba(219,234,254,0.82)"
-                                  : isDesenharArea
-                                    ? "linear-gradient(180deg, rgba(254,242,242,0.96) 0%, rgba(255,241,241,0.88) 100%)"
-                                    : "rgba(255,255,255,0.92)",
-                                color: "rgba(15,23,42,0.88)",
-                                cursor: "pointer",
-                                display: "grid",
-                                gap: 0,
-                              }}
                             >
-                              <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                <span
-                                  style={{
-                                    width: 18,
-                                    height: 18,
-                                    borderRadius: 999,
-                                    border: "1px solid rgba(15,23,42,0.10)",
-                                    background: "rgba(255,255,255,0.88)",
-                                    display: "grid",
-                                    placeItems: "center",
-                                    flex: "0 0 auto",
-                                    color: active ? "#0f172a" : "rgba(15,23,42,0.68)",
-                                  }}
-                                >
-                                  {icon.kind === "image" ? (
-                                    <img src={icon.src} alt="" style={{ width: 10, height: 10, objectFit: "contain", opacity: 0.9 }} />
-                                  ) : (
-                                    <icon.Icon size={11} strokeWidth={2.1} />
-                                  )}
-                                </span>
-                                <span style={{ fontSize: isMobile ? 12.5 : 12, fontWeight: 900, lineHeight: 1.1 }}>{feature.name}</span>
+                              <span className="organizationPermissionIcon" aria-hidden="true">
+                                {icon.kind === "image" ? <img src={icon.src} alt="" /> : <icon.Icon size={14} strokeWidth={2} />}
                               </span>
+                              <span className="organizationPermissionName">
+                                {label}
+                                {isDesenharArea && <small>Com extração de dados</small>}
+                              </span>
+                              <span className="organizationPermissionCheck" aria-hidden="true">{active && <Check size={11} strokeWidth={3} />}</span>
                             </button>
-                          </div>
-                        );
-                      })}
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
 
-          <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
+          <div className="organizationFormActions adminFormActions">
+            <AdminButton
+              onClick={() => { resetForm(); if (id) setOrgTab("manage"); }}
+              disabled={saving}
+              icon={id ? undefined : RotateCcw}
+            >
+              {id ? "Cancelar" : "Limpar"}
+            </AdminButton>
             <AdminButton onClick={save} disabled={saving} variant="primary" icon={id ? Save : Building2} loading={saving}>
               {saving ? "Salvando..." : id ? "Salvar alterações" : "Criar organização"}
-            </AdminButton>
-
-            <AdminButton onClick={() => resetForm()} icon={RotateCcw}>
-              Limpar
             </AdminButton>
           </div>
 
@@ -1054,6 +925,7 @@ export function AdminOrganizationsPanel({
               style={{ ...inputStyle(), flex: 1, minWidth: 0 }}
             />
             <AdminButton onClick={() => {
+                setExpandedOrganizationId(null);
                 void load();
                 void loadFeatureCatalog();
               }} title="Recarregar organizações e catálogo" aria-label="Recarregar organizações e catálogo" size="icon" icon={RefreshCw} loading={loading || catalogLoading} />
@@ -1082,17 +954,56 @@ export function AdminOrganizationsPanel({
                   borderRadius: 14,
                   padding: 10,
                   background: "rgba(255,255,255,0.75)",
-                  display: "flex",
+                  display: "grid",
                   gap: 10,
-                  alignItems: "flex-start",
                 }}
               >
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexWrap: "wrap" }}>
+                <div style={{ display: "flex", gap: 10, alignItems: "flex-start", flexWrap: isMobile ? "wrap" : "nowrap" }}>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedOrganizationId((current) => current === org.id ? null : org.id)}
+                    aria-expanded={expandedOrganizationId === org.id}
+                    aria-controls={`organization-users-${org.id}`}
+                    aria-label={`Usuários de ${org.name}`}
+                    style={{ flex: 1, minWidth: isMobile ? "100%" : 0, border: 0, padding: 0, background: "transparent", color: "inherit", font: "inherit", textAlign: "left", cursor: "pointer" }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexWrap: "wrap" }}>
+                      <div
+                        style={{
+                          fontWeight: 900,
+                          fontSize: 13,
+                          whiteSpace: "normal",
+                          overflow: "visible",
+                          textOverflow: "clip",
+                          overflowWrap: "anywhere",
+                          wordBreak: "break-word",
+                        }}
+                      >
+                        <ChevronDown size={16} aria-hidden="true" style={{ verticalAlign: "middle", marginRight: 6, transform: expandedOrganizationId === org.id ? "rotate(180deg)" : undefined }} />
+                        {org.name || "Organização"}
+                      </div>
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          borderRadius: 999,
+                          padding: "2px 8px",
+                          fontSize: 10,
+                          fontWeight: 800,
+                          border: "1px solid rgba(15,23,42,0.14)",
+                          background: "rgba(241,245,249,0.95)",
+                          color: "#334155",
+                        }}
+                      >
+                        {org.acronym || "-"}
+                      </span>
+                    </div>
+
                     <div
                       style={{
-                        fontWeight: 900,
-                        fontSize: 13,
+                        fontSize: 12,
+                        opacity: 0.75,
+                        marginTop: 2,
                         whiteSpace: "normal",
                         overflow: "visible",
                         textOverflow: "clip",
@@ -1100,89 +1011,64 @@ export function AdminOrganizationsPanel({
                         wordBreak: "break-word",
                       }}
                     >
-                      {org.name || "Organização"}
+                      Tipo: {org.organization_type || "-"} • Jurisdição: {org.jurisdiction_level || "-"}
                     </div>
-                    <span
+
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                      {org.feature_codes.length ? (
+                        org.feature_codes.map((code) => (
+                          <span
+                            key={code}
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              borderRadius: 999,
+                              padding: "2px 8px",
+                              fontSize: 10,
+                              fontWeight: 800,
+                              border: "1px solid rgba(37,99,235,0.16)",
+                              background: "rgba(219,234,254,0.92)",
+                              color: "#1d4ed8",
+                            }}
+                          >
+                            {getFeatureDisplayName(code)}
+                          </span>
+                        ))
+                      ) : (
+                        <span style={{ fontSize: 11, opacity: 0.68 }}>Sem features configuradas</span>
+                      )}
+                    </div>
+
+                    <div
                       style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        borderRadius: 999,
-                        padding: "2px 8px",
-                        fontSize: 10,
-                        fontWeight: 800,
-                        border: "1px solid rgba(15,23,42,0.14)",
-                        background: "rgba(241,245,249,0.95)",
-                        color: "#334155",
+                        fontSize: 12,
+                        opacity: 0.68,
+                        marginTop: 6,
+                        whiteSpace: "normal",
+                        overflow: "visible",
+                        textOverflow: "clip",
+                        overflowWrap: "anywhere",
+                        wordBreak: "break-word",
                       }}
                     >
-                      {org.acronym || "-"}
-                    </span>
-                  </div>
+                      {org.created_at ? `Criada em ${formatDateTime(org.created_at)}` : ""}
+                      {org.updated_at ? ` • Atualizada em ${formatDateTime(org.updated_at)}` : ""}
+                    </div>
+                  </button>
 
-                  <div
-                    style={{
-                      fontSize: 12,
-                      opacity: 0.75,
-                      marginTop: 2,
-                      whiteSpace: "normal",
-                      overflow: "visible",
-                      textOverflow: "clip",
-                      overflowWrap: "anywhere",
-                      wordBreak: "break-word",
-                    }}
-                  >
-                    Tipo: {org.organization_type || "-"} • Jurisdição: {org.jurisdiction_level || "-"}
-                  </div>
+                  <AdminButton onClick={() => pick(org)} className="adminRowBtn" size="small" icon={Pencil}>
+                    Editar
+                  </AdminButton>
 
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                    {org.feature_codes.length ? (
-                      org.feature_codes.map((code) => (
-                        <span
-                          key={code}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            borderRadius: 999,
-                            padding: "2px 8px",
-                            fontSize: 10,
-                            fontWeight: 800,
-                            border: "1px solid rgba(37,99,235,0.16)",
-                            background: "rgba(219,234,254,0.92)",
-                            color: "#1d4ed8",
-                          }}
-                        >
-                          {getFeatureDisplayName(code)}
-                        </span>
-                      ))
-                    ) : (
-                      <span style={{ fontSize: 11, opacity: 0.68 }}>Sem features configuradas</span>
-                    )}
-                  </div>
-
-                  <div
-                    style={{
-                      fontSize: 12,
-                      opacity: 0.68,
-                      marginTop: 6,
-                      whiteSpace: "normal",
-                      overflow: "visible",
-                      textOverflow: "clip",
-                      overflowWrap: "anywhere",
-                      wordBreak: "break-word",
-                    }}
-                  >
-                    {org.created_at ? `Criada em ${formatDateTime(org.created_at)}` : ""}
-                    {org.updated_at ? ` • Atualizada em ${formatDateTime(org.updated_at)}` : ""}
-                  </div>
+                  <AdminButton onClick={() => void removeOrganization(org)} className="adminRowBtn" variant="danger" size="small" icon={Trash2}>
+                    Excluir
+                  </AdminButton>
                 </div>
-
-                <AdminButton onClick={() => pick(org)} className="adminRowBtn" size="small" icon={Pencil}>
-                  Editar
-                </AdminButton>
-
-                <AdminButton onClick={() => void removeOrganization(org)} className="adminRowBtn" variant="danger" size="small" icon={Trash2}>
-                  Excluir
-                </AdminButton>
+                {expandedOrganizationId === org.id && (
+                  <div id={`organization-users-${org.id}`} role="region" aria-label={`Usuários de ${org.name}`}>
+                    <OrganizationUsers apiBase={apiBase} token={token} organizationId={org.id} />
+                  </div>
+                )}
               </div>
             ))}
 

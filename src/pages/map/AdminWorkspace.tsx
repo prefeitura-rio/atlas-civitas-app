@@ -62,7 +62,7 @@ export function AdminWorkspace({
   loadRadares,
 }: Props) {
   return (<section className="adminWorkspace" aria-label="Administração">
-          <main className={`adminWorkspaceMain ${activeAdminIsEquipment ? "adminWorkspaceMainEquipment" : ""} ${activeAdminTab === "notifications" ? "adminWorkspaceMainNotifications" : ""} ${activeAdminTab === "logs" ? "adminWorkspaceMainLogs" : ""}`} ref={adminWorkspaceMainRef}>
+          <main className={`adminWorkspaceMain ${activeAdminTab === "organizations" ? "adminWorkspaceMainOrganizations" : ""} ${activeAdminIsEquipment ? "adminWorkspaceMainEquipment" : ""} ${activeAdminTab === "notifications" ? "adminWorkspaceMainNotifications" : ""} ${activeAdminTab === "logs" ? "adminWorkspaceMainLogs" : ""}`} ref={adminWorkspaceMainRef}>
             <nav className="adminWorkspaceMobileNav" aria-label="Seções da administração">
               {adminTabOptions.map((option) => (
                 <button
@@ -100,7 +100,7 @@ export function AdminWorkspace({
               </AdminButton>
             </div>
 
-            <div className={`adminWorkspaceContent ${activeAdminIsEquipment ? "adminWorkspaceContentEquipment" : ""} ${activeAdminTab === "notifications" ? "adminWorkspaceContentNotifications" : ""} ${activeAdminTab === "logs" ? "adminWorkspaceContentLogs" : ""} ${adminUsersOrgOpen ? "adminWorkspaceContentDropdownOpen" : ""}`}>
+            <div className={`adminWorkspaceContent ${activeAdminTab === "organizations" ? "adminWorkspaceContentOrganizations" : ""} ${activeAdminIsEquipment ? "adminWorkspaceContentEquipment" : ""} ${activeAdminTab === "notifications" ? "adminWorkspaceContentNotifications" : ""} ${activeAdminTab === "logs" ? "adminWorkspaceContentLogs" : ""} ${adminUsersOrgOpen ? "adminWorkspaceContentDropdownOpen" : ""}`}>
               {activeAdminTab === "users" && (
                 <AdminUsersPanel
                   apiBase={API_BASE}
