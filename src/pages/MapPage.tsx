@@ -37,7 +37,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { useAuth } from "../app/auth";
+import { useAuth } from "../app/authContext";
 import {
   fetchJson,
   inputStyle,
@@ -308,7 +308,9 @@ export default function MapPage() {
   useEffect(() => {
     try {
       window.localStorage.setItem("map_base_style", mapBaseStyle);
-    } catch {}
+    } catch {
+      // localStorage indisponível (modo privado, cota): a preferência só não persiste
+    }
   }, [mapBaseStyle]);
 
   useEffect(() => {
@@ -2086,7 +2088,7 @@ export default function MapPage() {
             clearHoverPreviewCloseTimer();
             clearHoverPreviewCountdownTimer();
           }, SMART_CAMERA_PREVIEW_DURATION_SECONDS * 1000);
-        } catch (error) {
+        } catch {
           if (requestGeneration !== hoverPreviewGenerationRef.current) return;
           clearHoverPreviewCountdownTimer();
           hoverPreviewPopup

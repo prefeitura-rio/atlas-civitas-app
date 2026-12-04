@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
-import { useAuth } from "../app/auth";
+import { useAuth } from "../app/authContext";
 
 import atlasBrand from "@/assets/atlas-brand.png";
 import { Button } from "../components/ui/button";
@@ -27,7 +27,9 @@ export default function Login() {
     if (isAuthed) {
       try {
         auth?.logout?.();
-      } catch {}
+      } catch {
+        // segue para limpar o sessionStorage mesmo se o logout falhar
+      }
       sessionStorage.removeItem("access_token");
       sessionStorage.removeItem("refresh_token");
       sessionStorage.removeItem("user");

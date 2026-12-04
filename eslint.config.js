@@ -19,5 +19,10 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // A base tem ~250 usos de `any` (tipos da API e do Mapbox). Fica como aviso, visível no
+      // `npm run lint`, até a tipagem deles; o CI reprova só nos erros.
+      '@typescript-eslint/no-explicit-any': 'warn',
+    },
   },
 ])

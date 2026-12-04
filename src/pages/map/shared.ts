@@ -128,7 +128,9 @@ function storeTokens(accessToken: string, refreshToken?: string | null) {
         },
       })
     );
-  } catch {}
+  } catch {
+    // CustomEvent indisponível: os tokens já foram gravados no sessionStorage
+  }
 }
 
 function clearAuthStorage() {
@@ -219,7 +221,9 @@ export async function fetchJson<T>(url: string, opts: RequestInit = {}) {
       clearAuthStorage();
       try {
         window.location.href = "/login";
-      } catch {}
+      } catch {
+        // navegação bloqueada: o erro abaixo ainda é lançado para quem chamou
+      }
     }
     const msg = res.status >= 500
       ? SERVER_UNAVAILABLE_MESSAGE
