@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { AuthContext } from "./authContext";
 import { normalizeFeatureCode, normalizeFeatureCodes } from "./featureCodes";
 import { fetchWithFriendlyNetworkError, SERVER_UNAVAILABLE_MESSAGE } from "./errorMessages";
 
@@ -17,22 +18,6 @@ export type AuthUser = {
   expires_at?: string | null;
   last_login_at?: string | null;
 };
-
-type AuthCtx = {
-  isAuthed: boolean;
-  loading: boolean;
-  accessToken: string | null;
-  user: AuthUser | null;
-  organizationId: string | null;
-  organizationName: string | null;
-  featureCodes: string[];
-  hasFeature: (code: string) => boolean;
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
-  reloadCurrentUser: () => Promise<AuthUser | null>;
-};
-
-const AuthContext = createContext<AuthCtx | null>(null);
 
 const API_BASE =
   (import.meta as any).env?.VITE_API_URL?.toString() ||
@@ -344,10 +329,4 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth precisa estar dentro de <AuthProvider>");
-  return ctx;
 }

@@ -28,7 +28,7 @@ export function createReportDownloads(accessToken: string) {
     }
 
     const disposition = res.headers.get("content-disposition") || "";
-    const match = disposition.match(/filename\*?=(?:UTF-8''|")?([^\";]+)/i);
+    const match = disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
     const filename = match ? decodeURIComponent(match[1].replace(/"/g, "").trim()) : fallbackName;
 
     const blob = await res.blob();

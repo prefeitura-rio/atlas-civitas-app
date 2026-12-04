@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { useAuth } from "../app/auth";
+import { useAuth } from "../app/authContext";
 import { fetchJson } from "../pages/map/shared";
 import Terms from "../pages/Terms";
 
