@@ -39,7 +39,7 @@
 }
 .loginIdentity { min-width: 0; padding-bottom: 12px; }
 .loginCardEyebrow {
-  color: #0788b4;
+  color: #06779d;
   font-size: 11px;
   font-weight: 750;
   letter-spacing: .1em;
@@ -129,7 +129,7 @@
   font-size: 14px;
   box-shadow: none;
 }
-.loginCard .loginInput::placeholder { color: #9aabba; }
+.loginCard .loginInput::placeholder { color: #5d7184; opacity: 1; }
 .loginCard .loginInput:focus-visible {
   border-color: #0a91bd;
   outline: 3px solid rgba(10, 145, 189, .14);
@@ -183,7 +183,7 @@
   margin-top: 29px;
   padding-top: 18px;
   border-top: 1px solid #e9eef3;
-  color: #7b8c9a;
+  color: #5d7184;
   font-size: 12px;
   text-align: center;
 }
@@ -191,7 +191,7 @@
 .loginAlert svg { flex: 0 0 auto; }
 .loginFooter {
   padding: 16px 20px;
-  color: #8293a3;
+  color: #526b80;
   font-size: 11px;
   text-align: center;
 }
