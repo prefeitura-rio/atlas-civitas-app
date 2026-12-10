@@ -284,11 +284,4 @@
   .loginCard .loginSubmit { height: 52px; font-size: 15px; }
   .loginFooter { padding: 14px 24px calc(18px + env(safe-area-inset-bottom)); background: #fff; }
   .loginToast { top: 72px; right: 16px; width: calc(100vw - 32px); }
-
-  .loginShell:has(.loginInput:focus) .loginIdentity,
-  .loginShell:has(.loginInput:focus) .loginCardFooter,
-  .loginShell:has(.loginInput:focus) .loginFooter { display: none; }
-  .loginShell:has(.loginInput:focus) .loginMain { padding-bottom: 35vh; }
-  .loginShell:has(.loginInput:focus) .loginCard { padding-top: 18px; }
-  .loginShell:has(.loginInput:focus) .loginCardDescription { margin-bottom: 18px; }
 }
