@@ -73,7 +73,7 @@
   margin-top: 62px;
   padding-top: 18px;
   border-top: 1px solid #dbe4eb;
-  color: #718598;
+  color: #5d7184;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -175,7 +175,7 @@
   background: #164674;
 }
 .loginCard .loginSubmit:focus-visible {
-  outline: 3px solid rgba(10, 145, 189, .3);
+  outline: 3px solid #0a91bd;
   outline-offset: 3px;
 }
 .loginCard .loginSubmit:disabled { cursor: wait; opacity: .65; }
