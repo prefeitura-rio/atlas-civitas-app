@@ -727,7 +727,9 @@ export function createMapLayers({
       if (map.getLayer(id)) {
         try {
           map.moveLayer(id);
-        } catch {}
+        } catch {
+          // a camada pode não estar pronta no estilo atual: mantém a ordem que já tem
+        }
       }
     }
 
@@ -754,7 +756,9 @@ export function createMapLayers({
       if (map.getLayer(id)) {
         try {
           map.moveLayer(id);
-        } catch {}
+        } catch {
+          // a camada pode não estar pronta no estilo atual: mantém a ordem que já tem
+        }
       }
     }
   }

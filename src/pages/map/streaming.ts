@@ -215,7 +215,9 @@ export function createCameraStreaming({
     if (streamWindow) {
       try {
         streamWindow.opener = null;
-      } catch {}
+      } catch {
+        // alguns navegadores não deixam alterar opener: a janela abre mesmo assim
+      }
     }
 
     try {
@@ -267,7 +269,9 @@ export function createCameraStreaming({
     if (streamWindow) {
       try {
         streamWindow.opener = null;
-      } catch {}
+      } catch {
+        // alguns navegadores não deixam alterar opener: a janela abre mesmo assim
+      }
     }
 
     try {
